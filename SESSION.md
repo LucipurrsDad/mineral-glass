@@ -4,6 +4,7 @@
 
 Eight mineral profiles are implemented in one shader for Qt Quick and GLSL hosts.
 AmberGL now uses seeded fossil inclusions and two virtual depth layers.
+The WebGL demo compares all eight profiles in one interactive page.
 
 ## What was done
 
@@ -26,6 +27,8 @@ AmberGL now uses seeded fossil inclusions and two virtual depth layers.
   Measured 0.078–0.102 ms per 1080p draw on an RX 9070 XT, without presentation.
 - Prepared the standalone source, preview, and compiled shader pack for the
   initial GitHub repository.
+- Added a README animation and a browser demo with a shared live backdrop,
+  a close-up picker, and the production GLSL and profile IDs.
 
 ## Next steps
 

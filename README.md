@@ -2,22 +2,22 @@
 
 Eight GPU-rendered minerals. Each shares a refraction pass but has its own substrate, grain or banding, wavelength-dependent absorption, and polished-edge response. The reference lines are sampled from an actual moving backdrop.
 
-## Live Qt Quick demos
+## Live demo
 
-Run these commands from this directory with Qt 6.5+ and Qt Quick Controls. Each opens a single mineral. Use **Space** or **Pause lines** to freeze the reference, or use the picker to compare profiles in the same window.
+[![All eight MineralGL materials refract the same moving backdrop, rendered by the MineralGL shader](demo/preview.webp)](https://lucipurrsdad.github.io/mineralGL/demo/)
 
-| Material | What to look for | Launch |
-| --- | --- | --- |
-| **JadeGL — Milky Jade** | Celadon translucency, cloudy fibers, and soft scattering. | `qml6 qt/Preview.qml -- jade` |
-| **PatinaGL — Living Copper** | Warm copper under mottled blue-green verdigris. | `qml6 qt/Preview.qml -- patina` |
-| **SapphireGL — Crystalline Sapphire** | Blue crystal zoning and irregular angular inclusions. | `qml6 qt/Preview.qml -- sapphire` |
-| **AmberGL — Fossilized Resin** | Honey and cognac resin with suspended twigs, occasional insects, mineral chips, bubbles, and plant debris. | `qml6 qt/Preview.qml -- amber` |
-| **LabradoriteGL — Spectral Flash** | Directional blue-green flashes in dark slate. | `qml6 qt/Preview.qml -- labradorite` |
-| **ObsidianGL — Volcanic Glass** | A dark, low-scatter body with faint flow lines and a polished rim. | `qml6 qt/Preview.qml -- obsidian` |
-| **FluoriteGL — Layered Crystal** | Lavender, mint, and blue crystal strata with alternating transmission. | `qml6 qt/Preview.qml -- fluorite` |
-| **AgateGL — Banded Mineral** | Curved ivory and honey bands with translucent seams. | `qml6 qt/Preview.qml -- agate` |
+**[Open the interactive demo ↗](https://lucipurrsdad.github.io/mineralGL/demo/)** · Compare all eight materials, pick one for a close-up, or move refraction to zero for a straight-line comparison. Runs in a WebGL 2 browser.
 
-The [preview QML](qt/Preview.qml) uses the same [`MineralMaterial.qml`](qt/MineralMaterial.qml) as an embedding application. In FabGUI, select **Appearance → Glass → Mineral** and pick a mineral. FabGUI remembers the selection and can save it as part of an appearance preset.
+| Material | What to look for |
+| --- | --- |
+| **JadeGL — Milky Jade** | Celadon translucency, cloudy fibers, and soft scattering. |
+| **PatinaGL — Living Copper** | Warm copper under mottled blue-green verdigris. |
+| **SapphireGL — Crystalline Sapphire** | Blue crystal zoning and irregular angular inclusions. |
+| **AmberGL — Fossilized Resin** | Honey and cognac resin with suspended twigs, occasional insects, mineral chips, bubbles, and plant debris. |
+| **LabradoriteGL — Spectral Flash** | Directional blue-green flashes in dark slate. |
+| **ObsidianGL — Volcanic Glass** | A dark, low-scatter body with faint flow lines and a polished rim. |
+| **FluoriteGL — Layered Crystal** | Lavender, mint, and blue crystal strata with alternating transmission. |
+| **AgateGL — Banded Mineral** | Curved ivory and honey bands with translucent seams. |
 
 ### AmberGL inclusions
 
@@ -28,6 +28,8 @@ The inclusions are seeded in material-local pixels. Rare insects have segmented 
 ## Integration
 
 For Qt Quick, include `qt/MineralMaterial.qml` and `qt/mineral.frag.qsb` in the same directory or resource prefix. Bind `backdrop` to a shared, opaque texture provider (for example, `ShaderEffectSource`), `backdropOrigin` to the pane's top-left in that texture's logical coordinates, and `profile` to an enum such as `MineralMaterial.Labradorite`. Set `refraction: 0` for an unbent comparison. Hosts can supply a changing `viewAngle` to shift Labradorite's flash or show AmberGL's depth parallax as the view changes. Use `foreground` for text.
+
+For native development, `qml6 qt/Preview.qml` opens the profile picker with Qt 6.5+ and Qt Quick Controls. Append `-- amber` (or another [profile key](web/profiles.js)) to open a specific material. In FabGUI the same profiles are available under **Appearance → Glass → Mineral**.
 
 ```bash
 qsb --qsbversion 64 --glsl '300 es,150' --hlsl 50 --msl 12 \

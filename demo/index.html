@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MineralGL · Live material demo</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; color: #edf3ff; background: #0c101b; }
+  body { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: 1.5rem; }
+  a { color: #b1ddff; }
+  canvas, #fallback { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 16px; margin: 16px 0; }
+  [hidden] { display: none !important; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+  label { display: inline-flex; align-items: center; gap: 10px; }
+  button, select { padding: 7px 12px; font: inherit; }
+  p { color: #bfcbe1; }
+</style>
+<header>
+  <h1>MineralGL · Live WebGL demo</h1>
+  <a href="https://github.com/LucipurrsDad/mineralGL">View source</a>
+</header>
+<canvas id="preview" width="960" height="540" role="img" aria-label="Eight distinct minerals bending the same animated background"></canvas>
+<img id="fallback" src="preview.webp" width="960" height="540" alt="Animated recording of all eight MineralGL materials" hidden>
+<div class="controls" hidden>
+  <button id="motion" type="button">Pause motion</button>
+  <label>Material <select id="material"><option value="">All minerals</option></select></label>
+  <label>Refraction <input id="refraction" type="range" min="0" max="1.5" step=".01" value="1"></label>
+</div>
+<p id="status">Choose a mineral for a close-up, or move Refraction to zero for a straight-line comparison.</p>
+<noscript><p><a href="preview.webp">View the animated preview</a>. The interactive demo needs JavaScript and WebGL 2.</p></noscript>
+<script type="module">
+  import { showcase } from "./showcase.js";
+  import { minerals, mineralByKey, amberInclusionDefaults } from "../web/profiles.js";
+
+  const material = document.querySelector("#material");
+  const refraction = document.querySelector("#refraction");
+  for (const profile of minerals) material.add(new Option(profile.name, profile.key));
+  const tiles = minerals.map((profile, i) => ({
+    x: 42 + i % 4 * 224, y: 138 + Math.floor(i / 4) * 163, w: 204, h: 146,
+    radius: 21, title: profile.name, id: profile.id,
+  }));
+  const fragment = `
+    uniform int profile;
+    uniform float refraction, viewAngle;
+    uniform vec3 amberSettings;
+    vec3 sampleMineralBackdrop(vec2 uv) { return texture(backdrop, uv).rgb; }
+    @material@
+    vec4 materialColor(vec2 p, vec2 local) {
+      return shadeMineral(local, paneSize * .5, radius, p, sceneSize,
+        profile, refraction, viewAngle, amberSettings);
+    }`;
+  const demo = await showcase({
+    shader: "../shaders/mineral.glsl", fragment,
+    uniforms: ["profile", "refraction", "viewAngle", "amberSettings"],
+    title: "MineralGL", subtitle: "EIGHT MINERALS · ONE MOVING BACKDROP",
+    caption: "Jade · Patina · Sapphire · Amber · Labradorite · Obsidian · Fluorite · Agate",
+    panes() {
+      const selected = mineralByKey.get(material.value);
+      return selected ? [{
+        x: 160, y: 143, w: 640, h: 301, radius: 37,
+        title: selected.name, subtitle: selected.variant, id: selected.id,
+      }] : tiles;
+    },
+    setMaterial(gl, u, pane, _index, angle) {
+      gl.uniform1i(u.profile, pane.id);
+      gl.uniform1f(u.refraction, Number(refraction.value));
+      gl.uniform1f(u.viewAngle, Math.sin(angle) * .8);
+      const { density, size, depth } = amberInclusionDefaults;
+      gl.uniform3f(u.amberSettings, density, size, depth);
+    },
+  });
+  material.addEventListener("change", demo.draw);
+  refraction.addEventListener("input", demo.draw);
+</script>
+</html>

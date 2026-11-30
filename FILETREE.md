@@ -6,6 +6,10 @@ mineralGL/
 ├── LICENSE                  GNU GPL v3
 ├── README.md                Per-mineral demos, integration, and measured GPU cost
 ├── SESSION.md               Development and validation notes
+├── demo/
+│   ├── index.html           Interactive eight-material grid and close-ups
+│   ├── preview.webp         Six-second animated capture embedded in the README
+│   └── showcase.js          Backdrop, shader host, playback, and WebGL fallback
 ├── qt/
 │   ├── MineralMaterial.qml Shared Qt Quick component with eight profiles
 │   ├── Preview.qml          Individual mineral preview with moving lines
