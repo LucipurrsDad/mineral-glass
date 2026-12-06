@@ -14,11 +14,11 @@ Window {
     title: "MineralGL — " + picker.currentText
     color: "#121521"
     property bool moving: true
-    readonly property var keys: ["jade", "patina", "sapphire", "amber", "labradorite", "obsidian", "fluorite", "agate"]
+    readonly property var keys: ["jade", "patina", "sapphire", "amber", "labradorite", "obsidian", "fluorite", "agate", "ruby"]
     readonly property var names: ["JadeGL — Milky Jade", "PatinaGL — Living Copper",
         "SapphireGL — Crystalline Sapphire", "AmberGL — Fossilized Resin",
         "LabradoriteGL — Spectral Flash", "ObsidianGL — Volcanic Glass",
-        "FluoriteGL — Layered Crystal", "AgateGL — Banded Mineral"]
+        "FluoriteGL — Layered Crystal", "AgateGL — Banded Mineral", "RubyGL — Crystalline Ruby"]
 
     Item {
         id: backdrop

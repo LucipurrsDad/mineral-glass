@@ -7,11 +7,11 @@ mineralGL/
 ├── README.md                Per-mineral demos, integration, and measured GPU cost
 ├── SESSION.md               Development and validation notes
 ├── demo/
-│   ├── index.html           Interactive eight-material grid and close-ups
+│   ├── index.html           Interactive nine-material grid and close-ups
 │   ├── preview.webp         Six-second animated capture embedded in the README
 │   └── showcase.js          Backdrop, shader host, playback, and WebGL fallback
 ├── qt/
-│   ├── MineralMaterial.qml Shared Qt Quick component with eight profiles
+│   ├── MineralMaterial.qml Shared Qt Quick component with nine profiles
 │   ├── Preview.qml          Individual mineral preview with moving lines
 │   ├── mineral.frag         Qt fragment stage and texture bindings
 │   └── mineral.frag.qsb     Compiled Qt shader pack

@@ -2,6 +2,12 @@
 
 ## Current build stage
 
+RubyGL is profile `8` in the shared shader, WebGL demo, and Qt Quick package.
+SapphireGL and RubyGL expose independent grain size, size randomness,
+view-dependent iridescence, and embedded inclusions. RubyGL adds transparency.
+WebGL pixels were verified at default and extreme settings on the RX 9070 XT
+through FabGUI; the Qt shader pack was rebuilt.
+
 Eight mineral profiles are implemented in one shader for Qt Quick and GLSL hosts.
 AmberGL now uses seeded fossil inclusions and two virtual depth layers.
 The WebGL demo compares all eight profiles in one interactive page.

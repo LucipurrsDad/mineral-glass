@@ -15,6 +15,8 @@ layout(std140, binding = 0) uniform MineralUniforms {
     float refraction;
     float viewAngle;
     vec4 amberSettings;
+    vec4 gemstone;
+    float transparency;
 } u;
 
 vec3 sampleMineralBackdrop(vec2 uv) {
@@ -26,6 +28,7 @@ vec3 sampleMineralBackdrop(vec2 uv) {
 void main() {
     vec2 local = qt_TexCoord0 * u.paneSize;
     vec4 color = shadeMineral(local, .5 * u.paneSize, u.radius, u.backdropOrigin + local,
-        u.backdropSize, u.profile, u.refraction, u.viewAngle, u.amberSettings.xyz);
+        u.backdropSize, u.profile, u.refraction, u.viewAngle, u.amberSettings.xyz,
+        u.gemstone, u.transparency);
     fragColor = vec4(color.rgb * color.a, color.a) * u.qt_Opacity;
 }

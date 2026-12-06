@@ -5,7 +5,7 @@ Item {
     id: material
 
     // Keep this order aligned with the shader and the web profile list.
-    enum Profile { Jade, Patina, Sapphire, Amber, Labradorite, Obsidian, Fluorite, Agate }
+    enum Profile { Jade, Patina, Sapphire, Amber, Labradorite, Obsidian, Fluorite, Agate, Ruby }
     property int profile: MineralMaterial.Jade
     property Item backdrop: null
     property point backdropOrigin: Qt.point(x, y)
@@ -17,6 +17,11 @@ Item {
     property real inclusionDensity: 1
     property real inclusionSize: 1
     property real inclusionDepth: .72
+    property real grainSize: 1
+    property real grainSizeRandomness: profile === MineralMaterial.Ruby ? .25 : 0
+    property real iridescence: profile === MineralMaterial.Ruby ? .35 : 0
+    property real inclusions: profile === MineralMaterial.Ruby ? .44 : 0
+    property real transparency: 0
 
     readonly property bool available: backdrop !== null && backdropSize.width > 0 && backdropSize.height > 0
         && GraphicsInfo.api !== GraphicsInfo.Unknown && GraphicsInfo.api !== GraphicsInfo.Software
@@ -45,5 +50,8 @@ Item {
         property real viewAngle: material.viewAngle
         property vector4d amberSettings: Qt.vector4d(material.inclusionDensity, material.inclusionSize,
                                                       material.inclusionDepth, 0)
+        property vector4d gemstone: Qt.vector4d(material.grainSize, material.grainSizeRandomness,
+                                                 material.iridescence, material.inclusions)
+        property real transparency: material.transparency
     }
 }

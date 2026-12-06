@@ -1,12 +1,12 @@
 # MineralGL
 
-Eight GPU-rendered minerals. Each shares a refraction pass but has its own substrate, grain or banding, wavelength-dependent absorption, and polished-edge response. The reference lines are sampled from an actual moving backdrop.
+Nine GPU-rendered minerals. Each shares a refraction pass but has its own substrate, grain or banding, wavelength-dependent absorption, and polished-edge response. The reference lines are sampled from an actual moving backdrop.
 
 ## Live demo
 
 [![All eight MineralGL materials refract the same moving backdrop, rendered by the MineralGL shader](demo/preview.webp)](https://lucipurrsdad.github.io/mineralGL/demo/)
 
-**[Open the interactive demo ↗](https://lucipurrsdad.github.io/mineralGL/demo/)** · Compare all eight materials, pick one for a close-up, or move refraction to zero for a straight-line comparison. Runs in a WebGL 2 browser.
+**[Open the interactive demo ↗](https://lucipurrsdad.github.io/mineralGL/demo/)** · Compare all nine materials, pick one for a close-up, or move refraction to zero for a straight-line comparison. Runs in a WebGL 2 browser.
 
 | Material | What to look for |
 | --- | --- |
@@ -18,6 +18,11 @@ Eight GPU-rendered minerals. Each shares a refraction pass but has its own subst
 | **ObsidianGL — Volcanic Glass** | A dark, low-scatter body with faint flow lines and a polished rim. |
 | **FluoriteGL — Layered Crystal** | Lavender, mint, and blue crystal strata with alternating transmission. |
 | **AgateGL — Banded Mineral** | Curved ivory and honey bands with translucent seams. |
+| **RubyGL — Crystalline Ruby** | Burgundy corundum with crimson absorption, scarlet facets, and pink-red glints. |
+
+### SapphireGL and RubyGL controls
+
+Grain Size (`grainSize`, 0.5–1.5) scales individual flecks without moving their centers. Grain Size Randomness (`grainSizeRandomness`, 0–1) widens the size variation around that scale using a fixed seed. Iridescence (`iridescence`, 0–1) adds color shifts as `viewAngle` changes; zero leaves the base crystal facets. Inclusions (`inclusions`, 0–1) adds two embedded layers of small chips, pinpoints, and needles. At zero their sampling is skipped. RubyGL also exposes `transparency` (0–1), which fades the material into its backdrop.
 
 ### AmberGL inclusions
 
@@ -36,9 +41,11 @@ qsb --qsbversion 64 --glsl '300 es,150' --hlsl 50 --msl 12 \
   -o qt/mineral.frag.qsb qt/mineral.frag
 ```
 
-For WebGL 2 / GLES 3 or other GLSL hosts, append [`shaders/mineral.glsl`](shaders/mineral.glsl) after defining `vec3 sampleMineralBackdrop(vec2 uv)`. Bind a separate, opaque scene texture and correct y orientation in that function. Call `shadeMineral(localPx, halfPanePx, radiusPx, backdropPx, backdropSizePx, profileId, refraction, viewAngle)` in your fragment entry point. Use straight-alpha blending or premultiply the returned RGB for a premultiplied host. Use the stable IDs in [`web/profiles.js`](web/profiles.js). The profile uniform switches between all eight materials without recompiling.
+For WebGL 2 / GLES 3 or other GLSL hosts, append [`shaders/mineral.glsl`](shaders/mineral.glsl) after defining `vec3 sampleMineralBackdrop(vec2 uv)`. Bind a separate, opaque scene texture and correct y orientation in that function. Call `shadeMineral(localPx, halfPanePx, radiusPx, backdropPx, backdropSizePx, profileId, refraction, viewAngle)` in your fragment entry point. Use straight-alpha blending or premultiply the returned RGB for a premultiplied host. Use the stable IDs in [`web/profiles.js`](web/profiles.js): RubyGL is appended as ID `8`.
 
 To override AmberGL's defaults in GLSL, pass a final `vec3(density, size, depth)` argument to `shadeMineral`. The existing overload keeps the defaults.
+
+To set the gemstone controls, pass the Amber settings followed by `vec4(grainSize, grainSizeRandomness, iridescence, inclusions)` and Ruby transparency. The original overloads remain available.
 
 ## Performance
 
