@@ -301,7 +301,7 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
         i18n("Black OpalGL"), QStringLiteral("JadeGL"), QStringLiteral("PatinaGL"), QStringLiteral("SapphireGL"),
         QStringLiteral("AmberGL"), QStringLiteral("LabradoriteGL"), QStringLiteral("ObsidianGL"),
         QStringLiteral("FluoriteGL"), QStringLiteral("AgateGL"), QStringLiteral("RubyGL"),
-        QStringLiteral("SlimeGL"), QStringLiteral("RiptideGL") };
+        QStringLiteral("SlimeGL"), QStringLiteral("RiptideGL"), QStringLiteral("RetroGL") };
     for (int i = 0; i < names.size(); ++i)
         m_shaderSelector->addItem(names.at(i), GlassMaterials::shaderKeys.at(i));
     ui.presetGroupForm->insertRow(0, i18n("Material"), m_shaderSelector);
@@ -388,6 +388,13 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
          i18n("Lightning frequency"), i18n("Lightning intensity"), i18n("Animate (0 or 1)"),
          i18n("Updates per second")});
     addPresets(riptide, QStringLiteral("riptide"), GlassMaterials::riptideParameters, GlassMaterials::riptidePresets);
+    auto *retro = addParameters(QStringLiteral("retro"), GlassMaterials::retroParameters,
+        {i18n("Game (0 shooter, 1 platformer, 2 racing, 3 dungeon, 4 pong, 5 survivors, 6 city, 7 artillery, 8 rotate)"),
+         i18n("Color depth (bits)"), i18n("Palette (0 green, 1 amber, 2 ice, 3 paper)"), i18n("Pixel size (px)"),
+         i18n("Simulation speed"), i18n("Entity density"), i18n("Scanlines"), i18n("Phosphor persistence"),
+         i18n("Screen curvature"), i18n("Transparency"), i18n("Refraction"), i18n("Run the games (0 or 1)"),
+         i18n("Updates per second")});
+    addPresets(retro, QStringLiteral("retro"), GlassMaterials::retroParameters, GlassMaterials::retroPresets);
     m_fleckGroup = new QWidget(group);
     auto *fleckRows = new QFormLayout(m_fleckGroup);
     fleckRows->setContentsMargins(0, 0, 0, 0);
@@ -430,6 +437,7 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
         mineral->setVisible(GlassMaterials::isMineral(model));
         slime->setVisible(model == GlassMaterials::Slime);
         riptide->setVisible(model == GlassMaterials::Riptide);
+        retro->setVisible(model == GlassMaterials::Retro);
         amber->setVisible(model == GlassMaterials::Amber);
         ruby->setVisible(model == GlassMaterials::Ruby);
         showFleckSettings(model);
@@ -518,6 +526,7 @@ void LiquidGlassEffectConfig::showProfile(const QJsonObject &profile)
     restore(QStringLiteral("ruby"), GlassMaterials::rubyParameters);
     restore(QStringLiteral("slime"), GlassMaterials::slimeParameters);
     restore(QStringLiteral("riptide"), GlassMaterials::riptideParameters);
+    restore(QStringLiteral("retro"), GlassMaterials::retroParameters);
     m_mineralTints = profile.value(QStringLiteral("shaderProfiles")).toObject().value(QStringLiteral("mineralTints")).toObject();
     m_flecks = profile.value(QStringLiteral("shaderProfiles")).toObject().value(QStringLiteral("flecks")).toObject();
     m_shaderSelector->setCurrentIndex(std::max(0, m_shaderSelector->findData(profile.value(GlassMaterials::shaderKey).toString())));

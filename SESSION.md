@@ -2,6 +2,22 @@
 
 ## Current build stage
 
+Branch `kde-theme` (local, not pushed, not installed) adds three animated
+materials to the KDE build: SlimeGL (model 13), RiptideGL (14) and RetroGL (15).
+They share FabGUI's shader cores, a host clock with a capped repaint loop in
+the KWin effect, and a ticking singleton in the widget module. RetroGL's games
+are `shared/retro-games.js`, run by QJSEngine. The build succeeds; the KWin
+fragment shader validates as GLSL 1.40; all three rendered and animated through
+the built widget module (`docs/*-test.jpg`). The KWin path has not been run:
+installing needs `sudo cmake --install build/kde` and a fresh login.
+`README.draft.md` is the proposed repository README, awaiting approval.
+
+Open: Milky Opal text contrast (needs a decision on switching the colour
+scheme), eye position on the dock, real toggles and dropdowns in the settings
+module (switches are 0/1 number fields for now).
+
+## Previous stage
+
 The standalone KDE build now includes RubyGL under **mineralGL Settings →
 Glass → Material**. It was rebuilt and installed under `/usr` without
 publishing the local `kde/` source or changing `kwinrc`. The installed settings

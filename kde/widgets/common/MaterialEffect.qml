@@ -34,6 +34,22 @@ ShaderEffect {
     readonly property vector4d opticalExtra: optics.extra
     // Bound only for animated materials, so static ones never repaint on a tick.
     readonly property vector4d opticalTime: optics.animated ? WallpaperSettings.opticalTime : Qt.vector4d(0, 0, 0, 0)
+    // RetroGL reads the arcade frame; other materials bind any valid texture.
+    readonly property bool retro: optics.model === 15
+    property var retroFrame: retro && arcade.item ? arcade.item : backdrop
+    Loader {
+        id: arcade
+        active: effect.retro
+        sourceComponent: ShaderEffectSource {
+            width: 160; height: 90
+            visible: false
+            smooth: false
+            live: true
+            hideSource: true
+            textureSize: Qt.size(160, 90)
+            sourceItem: RetroFrame { }
+        }
+    }
     readonly property matrix4x4 opticalHost: WallpaperSettings.opticalHost(uvOffset.x * 8192, uvOffset.y * 8192)
     readonly property vector4d wallpaperBands: Qt.vector4d(band(optics.ratios.x), band(optics.ratios.y),
                                                             band(optics.ratios.z), band(optics.ratios.w))

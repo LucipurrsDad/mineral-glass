@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+// shared/retro-games.js, the arcade simulations shared with FabGUI.
+inline constexpr char retroGamesSource[] = R"retrogames(@RETRO_GAMES_JS@)retrogames";

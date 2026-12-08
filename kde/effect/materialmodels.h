@@ -16,9 +16,10 @@ inline const QStringList shaderKeys = {
     QStringLiteral("jade"), QStringLiteral("patina"), QStringLiteral("sapphire"), QStringLiteral("amber"),
     QStringLiteral("labradorite"), QStringLiteral("obsidian"), QStringLiteral("fluorite"), QStringLiteral("agate"),
     QStringLiteral("ruby"), QStringLiteral("slime"), QStringLiteral("riptide"),
+    QStringLiteral("retro"),
 };
 inline const auto shaderKey = QStringLiteral("OpticalShader");
-enum ShaderModel { Acrylic, Liquid, MilkyOpal, BlackOpal, Jade, Patina, Sapphire, Amber, Labradorite, Obsidian, Fluorite, Agate, Ruby, Slime, Riptide };
+enum ShaderModel { Acrylic, Liquid, MilkyOpal, BlackOpal, Jade, Patina, Sapphire, Amber, Labradorite, Obsidian, Fluorite, Agate, Ruby, Slime, Riptide, Retro };
 
 struct Parameter {
     const char *key;
@@ -119,6 +120,22 @@ inline constexpr std::array riptideParameters{
     Parameter{"rate", 30, 5, 60, 5},
 };
 
+inline constexpr std::array retroParameters{
+    Parameter{"genre", 8, 0, 8, 1},          // 0..7 one game, 8 rotates through all
+    Parameter{"depth", 2, 1, 2, 1},          // bits per pixel
+    Parameter{"palette", 0, 0, 3, 1},        // green, amber, ice, paper
+    Parameter{"pixel", 3, 2, 8, .5},
+    Parameter{"speed", 1, .25, 3, .05},
+    Parameter{"density", .5, 0, 1, .01},
+    Parameter{"scanlines", .35, 0, 1, .01},
+    Parameter{"persistence", .4, 0, 1, .01},
+    Parameter{"curvature", 0, 0, 1, .01},
+    Parameter{"transparency", .35, 0, 1, .01},
+    Parameter{"refraction", 0, 0, 1, .01},
+    Parameter{"animated", 1, 0, 1, 1},
+    Parameter{"rate", 30, 5, 60, 5},
+};
+
 // A preset resets its material to the defaults above, then applies these.
 struct PresetValue { const char *key; double value; };
 struct AnimatedPreset { const char *name; std::initializer_list<PresetValue> values; };
@@ -153,7 +170,14 @@ inline const std::array<AnimatedPreset, 5> riptidePresets{{
         {"wildlifeDensity", .27}}},
 }};
 
-inline bool isAnimated(int model) { return model == Slime || model == Riptide; }
+inline const std::array<AnimatedPreset, 4> retroPresets{{
+    {"Pocket Arcade", {}},
+    {"Amber Mainframe", {{"palette", 1}, {"depth", 1}, {"scanlines", .7}, {"persistence", .8}, {"curvature", .45}, {"pixel", 4}}},
+    {"Frantic Cabinet", {{"palette", 2}, {"speed", 2.4}, {"density", 1}, {"pixel", 2.5}, {"scanlines", .2}, {"persistence", .65}}},
+    {"Mosaic Lens", {{"palette", 3}, {"transparency", .8}, {"refraction", 1}, {"pixel", 6}, {"scanlines", 0}, {"persistence", .2}}},
+}};
+
+inline bool isAnimated(int model) { return model == Slime || model == Riptide || model == Retro; }
 inline bool isMineral(int model) { return model >= Jade && model <= Ruby; }
 
 inline constexpr std::array fleckParameters{
@@ -195,7 +219,7 @@ inline int materialLightness(int model)
 {
     switch (model) {
     case MilkyOpal: case Jade: case Fluorite: case Agate: return 1;
-    case BlackOpal: case Sapphire: case Ruby: case Slime: case Riptide: return 0;
+    case BlackOpal: case Sapphire: case Ruby: case Slime: case Riptide: case Retro: return 0;
     default: return -1;
     }
 }
@@ -223,6 +247,8 @@ struct ShaderSettings {
     float eyePosition = .5f;    // SlimeGL: along the host surface, 0 = left end
     float lightningFrequency = 0, lightningIntensity = 0; // RiptideGL; frequency 0 = off
     bool wildlife = false;      // RiptideGL
+    int retroGenre = 8;         // RetroGL
+    float retroDensity = .5f;   // RetroGL
 };
 
 inline ShaderSettings shaderSettings(const QJsonObject &profile)
@@ -280,6 +306,16 @@ inline ShaderSettings shaderSettings(const QJsonObject &profile)
         }
         result.speeds = {v(7), v(7) * v(17), v(7) * v(11)};
         if (v(31) >= .5f && !result.speeds.isNull()) result.interval = qRound(1000 / v(32));
+    } else if (result.model == Retro) {
+        const auto values = profiles.value(QStringLiteral("retro")).toObject();
+        const auto v = [&](size_t i) { return retroParameters[i].read(values); };
+        result.optics = {v(3), v(1), v(2), v(9)};
+        result.detail = {v(6), v(7), v(8), v(10)};
+        result.extra = {160, 90, 0, 0};
+        result.retroGenre = qRound(v(0));
+        result.retroDensity = v(5);
+        result.speeds = {v(4), 0, 0};
+        if (v(11) >= .5f) result.interval = qRound(1000 / v(12));
     } else if (result.model >= Jade) {
         const auto &p = mineralParameters;
         const auto values = profiles.value(QStringLiteral("mineral")).toObject();

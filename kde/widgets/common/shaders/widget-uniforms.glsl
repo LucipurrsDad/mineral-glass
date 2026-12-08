@@ -39,3 +39,4 @@ layout(std140, binding = 0) uniform buf {
 
 layout(binding = 1) uniform sampler2D backdrop;
 layout(binding = 2) uniform sampler2D sharpBackdrop;
+layout(binding = 5) uniform sampler2D retroFrame;

@@ -18,12 +18,18 @@
 //              opticalExtra       foam density, foam intensity, plankton density, plankton glow
 //              opticalTime        motion, caustic, current phases, lightning flash
 //              opticalHost[0]     wildlife host flag, unused, unused, seed
+//   RetroGL    opticalParameters  pixel size, colour depth, palette, transparency
+//              opticalDetail      scanlines, persistence, curvature, refraction
+//              opticalExtra.xy    arcade frame size in texels
+//              opticalHost[0].w   seed
+//              retroFrame         the arcade frame
 const int LG_SLIME_MODEL = 13;
 const int LG_RIPTIDE_MODEL = 14;
+const int LG_RETRO_MODEL = 15;
 
 bool lgAnimatedModel(int model)
 {
-    return model == LG_SLIME_MODEL || model == LG_RIPTIDE_MODEL;
+    return model == LG_SLIME_MODEL || model == LG_RIPTIDE_MODEL || model == LG_RETRO_MODEL;
 }
 
 vec3 lgAnimatedDisplay(vec3 linearLight)
@@ -67,6 +73,11 @@ vec3 lgShadeAnimatedMaterial(vec2 local, vec2 size, float edgeDistance, vec2 nor
             display = mix(display, left.rgb, left.a);
             display = mix(display, right.rgb, right.a);
         }
+    } else if (opticalModel == LG_RETRO_MODEL) {
+        RetroSettings settings = RetroSettings(opticalParameters, opticalDetail);
+        RetroCell cell = retroCell(local, size, seed, settings, max(opticalExtra.xy, vec2(1.0)));
+        RetroSurface surface = shadeRetro(LG_SAMPLE(retroFrame, cell.uv), cell, local, settings);
+        display = lgCompositeAnimated(surface.screen, surface.opacity, surface.bend, screen, screenSize);
     } else {
         OceanSettings settings = OceanSettings(opticalParameters, opticalFlecks.xyz, opticalDetail,
             opticalGemstone.xy, opticalGemstone.zw, opticalExtra.xy,

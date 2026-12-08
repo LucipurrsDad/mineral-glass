@@ -1,0 +1,146 @@
+# mineralGL
+
+A glass and mineral desktop theme for KDE Plasma 6. One KWin effect draws the
+material behind translucent windows, panels, menus and popups; a matching Qt
+Quick module draws the same material on desktop widgets. Pick a material once
+and every surface follows it.
+
+![mineralGL desktop](docs/desktop.png)
+
+> Screenshot placeholder: replace `docs/desktop.png` before publishing.
+
+## Materials
+
+| Material | Look |
+| --- | --- |
+| Classic glass | Blur, bevel lens and rim highlight |
+| LiquidGL | Thick liquid lens with specular light |
+| Milky OpalGL, Black OpalGL | Play-of-colour flecks over a light or dark body |
+| JadeGL | Celadon translucency and cloudy fibres |
+| PatinaGL | Copper under blue-green verdigris |
+| SapphireGL, RubyGL | Crystal zoning, facets, iridescence and inclusions |
+| AmberGL | Honey resin with twigs, insects and bubbles at two depths |
+| LabradoriteGL | Directional spectral flash in dark slate |
+| ObsidianGL | Dark volcanic glass with a polished rim |
+| FluoriteGL | Lavender, mint and blue strata |
+| AgateGL | Curved ivory and honey bands |
+| SlimeGL (animated) | Swirling ectoplasm with drips, bubbles and a pair of eyes on the dock |
+| RiptideGL (animated) | Ocean surface with waves, caustics, foam, wildlife and weather |
+| RetroGL (animated) | Eight miniature games that play themselves, with 1-bit or 2-bit palettes and CRT effects |
+
+SlimeGL has four presets, RiptideGL five (Tropical Lagoon, Open Ocean,
+Midnight Ocean, Raging Riptide, Glassy Sea) and RetroGL four. RetroGL's games
+(space shooter, platformer, racing, dungeon crawler, pong, survivors-like, city
+builder, artillery) are simulations run at 15 steps per second, not recordings. Animated materials repaint the
+surfaces they cover at their update rate, 30 per second by default, and stop
+when animation is switched off.
+
+## What is in the box
+
+- **KWin effect** (`liquidglass`, listed as *mineralGL* in Desktop Effects):
+  backdrop capture, Dual Kawase blur, rounded and squircle masks, and the
+  material shaders.
+- **Settings module**: material, blur, refraction, highlight, colour and tint,
+  per-surface calibration, and the controls of the selected material.
+- **Widget module** (`org.mineralgl`): `LiquidGlass`, `TextGlass`,
+  `WidgetColors` and friends, for widgets that refract the wallpaper, including
+  video wallpapers.
+- **Desktop widgets**: calendar, analog and digital clocks, world clocks, now
+  playing, photos, timer, weather and system load.
+- **Tray shortcut** that opens the settings module.
+
+## Requirements
+
+- KDE Plasma 6 with KWin 6.6 or newer. The mineral, liquid and animated
+  materials need the KWin 6.8 Wayland colour pipeline; older versions and X11
+  draw Classic glass.
+- To build: CMake, a C++20 compiler, KDE Frameworks 6 with ECM, Qt 6 with
+  ShaderTools, KDecoration3, libepoxy, XCB/X11 development files, Python 3.
+
+Developed on CachyOS with Plasma 6.8 and an AMD Radeon RX 9070 XT.
+
+## Install
+
+```sh
+git clone https://github.com/LucipurrsDad/mineralGL.git
+cd mineralGL
+cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build
+sudo cmake --install build
+```
+
+Log out and back in so KWin and Plasma load the new modules, then open
+**System Settings → Desktop Effects → mineralGL**.
+
+Plasma prefers widgets under `~/.local/share/plasma/plasmoids` to system
+copies. If you have older copies with the same package IDs, move them out of
+that directory first.
+
+## Use
+
+- **Glass** tab: material, blur, refraction, highlight.
+- **Color & tint** tab: gradient, tone, grain.
+- **Material detail** tab: the controls of the selected material, and presets
+  for SlimeGL, RiptideGL and RetroGL.
+- **Apply** updates KWin surfaces and every desktop widget.
+
+KWin can only style surfaces that are translucent. An application with an
+opaque background keeps its own look. The install does not select a global
+Qt or GTK theme.
+
+## Known limits
+
+- With a light material such as Milky OpalGL, text drawn by panels and
+  applications keeps the colour of the active colour scheme. The effect adapts
+  the glass under the text when Adaptive Contrast is on, but it cannot recolour
+  another program's text.
+- Animated materials cost a repaint of each covered surface per update.
+
+## Credits
+
+mineralGL stands on other people's work. Thank you to:
+
+- **Lester Cordero Murillo** for
+  [macos-tahoe-liquid-kde](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde),
+  the Plasma shell this effect and its settings module grew out of.
+- **Jack Faith (jaxparrow07)** for
+  [liquidglass-kde-widgets](https://github.com/jaxparrow07/liquidglass-kde-widgets),
+  the source of the desktop widgets. The Photos widget includes work by
+  **RoxasYTB**.
+- **taj-ny** for
+  [kwin-effects-forceblur](https://github.com/taj-ny/kwin-effects-forceblur)
+  and **4v3ngR** for
+  [kwin-effects-glass](https://github.com/4v3ngR/kwin-effects-glass), the
+  forks of the Plasma blur effect that the compositor code builds on.
+- **The KDE community** for KWin and its Blur effect. The original copyright
+  headers (Fredrik Höglund, Cédric Borgese, Philipp Knechtges, Alex Nemeth,
+  Vlad Zahorodnii and others) are kept in the source.
+- **NaughtyDuk** for [liquidGL](https://github.com/naughtyduk/liquidGL), the
+  basis of the LiquidGL material (MIT; terms are in
+  `effect/shaders/liquid-material.glsl`).
+- [FabGUI](https://github.com/LucipurrsDad/FabGUI) and
+  [opalGL](https://github.com/LucipurrsDad/opalGL), where the opal, mineral,
+  SlimeGL, RiptideGL and RetroGL shaders are developed and previewed in a browser.
+
+See [NOTICE.md](NOTICE.md) for the exact upstream revisions.
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+- Say which Plasma, KWin and Qt versions, GPU and driver you tested on, and
+  whether the session is Wayland or X11.
+- A new material appends its key to `effect/materialmodels.h`; saved settings
+  store keys, so existing entries keep their order. Shader code shared by KWin
+  and the widgets must compile as GLSL 1.40, GLSL ES 3.00 and Vulkan-style
+  GLSL 4.40.
+- The SlimeGL, RiptideGL and RetroGL shader cores and `shared/retro-games.js`
+  are shared with FabGUI. Change them there and copy the file, so both stay
+  identical.
+- Keep upstream copyright headers and add yours to files you change.
+
+## License
+
+GPL-3.0. Individual files keep their own notices; the GPL-2.0-or-later text
+for imported KWin code is in `licenses/GPL-2.0.txt`. No Apple fonts, desktop
+themes, launchers or installers are part of this project.

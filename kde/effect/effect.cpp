@@ -2234,7 +2234,17 @@ void BlurEffect::blur(
     const bool animatedMaterial = GlassMaterials::isAnimated(opticalModel);
     const float animationSeed = float(qHash(w->internalId()) % 65521u);
     if (animatedMaterial && material.shader.interval > 0 && effects->animationTimeFactor() > 0) {
-        m_materialClock.advance(material.shader);
+        const bool ticked = m_materialClock.advance(material.shader);
+        if (material.shader.model == GlassMaterials::Retro && (ticked || !m_retroTexture)) {
+            // The first phase is game time; simulate what has passed since
+            // the last frame and upload the frame only when it changed.
+            const double elapsed = std::max(0.0, m_materialClock.phase(0) - m_retroClock);
+            m_retroClock = m_materialClock.phase(0);
+            if (m_retroArcade.step(elapsed, material.shader.retroGenre, material.shader.retroDensity)) {
+                m_retroTexture = GLTexture::upload(m_retroArcade.image());
+                if (m_retroTexture) m_retroTexture->setFilter(GL_NEAREST);
+            }
+        }
         if (!blurInfo.animationScheduled) {
             blurInfo.animationScheduled = true;
             QTimer::singleShot(std::chrono::milliseconds(m_materialClock.remaining(material.shader)), Qt::PreciseTimer, this, [this, w] {
@@ -2244,6 +2254,12 @@ void BlurEffect::blur(
                 effects->addRepaint(w->frameGeometry().toAlignedRect());
             });
         }
+    }
+    if (opticalModel == GlassMaterials::Retro && !m_retroTexture
+        && m_retroArcade.step(0, material.shader.retroGenre, material.shader.retroDensity)) {
+        // Frozen games still need their current frame once.
+        m_retroTexture = GLTexture::upload(m_retroArcade.image());
+        if (m_retroTexture) m_retroTexture->setFilter(GL_NEAREST);
     }
     const bool darkAppearance = windowPalette.color(QPalette::Window).lightnessF() < .5;
     const auto &finish = darkAppearance ? material.dark : material.light;
@@ -2521,6 +2537,12 @@ void BlurEffect::blur(
                 shader->setUniform(m_roundedOnscreenPass.opticalExtraLocation, material.shader.extra);
                 shader->setUniform(m_roundedOnscreenPass.opticalTimeLocation, m_materialClock.time(material.shader));
                 shader->setUniform(m_roundedOnscreenPass.opticalHostLocation, hostUniform);
+                if (material.shader.model == GlassMaterials::Retro && m_retroTexture) {
+                    glActiveTexture(GL_TEXTURE2);
+                    m_retroTexture->bind();
+                    glActiveTexture(GL_TEXTURE0);
+                    glUniform1i(shader->uniformLocation("retroFrame"), 2);
+                }
             }
         }
 #endif

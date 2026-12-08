@@ -1,3 +1,6 @@
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../shared/retro-games.js" RETRO_GAMES_JS)
+configure_file(../shared/retrogames.h.in retrogames.h @ONLY)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../shared/retro-games.js")
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/presets.json" MATERIAL_PRESETS_JSON)
 configure_file(kcm/presets.h.in presets.h @ONLY)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/presets.json")
@@ -19,6 +22,7 @@ set(LIQUIDGLASS_SHADER_INCLUDES
     mineral-material.glsl
     slime.glsl
     riptide.glsl
+    retro.glsl
     animated-material.glsl
     optical-material.glsl
 )
@@ -95,6 +99,7 @@ if(GLASS_WAYLAND)
     add_library(liquidglass MODULE ${liquidglass_SOURCES})
     target_include_directories(liquidglass PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" ../shared)
     target_link_libraries(liquidglass PRIVATE
+        Qt6::Qml
         KDecoration3::KDecoration
         KF6::I18n
         Qt6::DBus
@@ -117,6 +122,7 @@ if(GLASS_X11)
     add_library(liquidglass_x11 MODULE ${liquidglass_SOURCES})
     target_include_directories(liquidglass_x11 PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" ../shared)
     target_link_libraries(liquidglass_x11 PRIVATE
+        Qt6::Qml
         KDecoration3::KDecoration
         KF6::I18n
         Qt6::DBus

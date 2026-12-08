@@ -11,6 +11,7 @@
 
 uniform sampler2D texUnit;
 uniform sampler2D sharpBackdrop;
+uniform sampler2D retroFrame; // RetroGL: the arcade frame, read with nearest filtering
 uniform float glassReveal;
 uniform mat4 colorMatrix;
 uniform float offset;
@@ -61,6 +62,7 @@ out vec4 fragColor;
 #include "mineral-material.glsl"
 #include "slime.glsl"
 #include "riptide.glsl"
+#include "retro.glsl"
 #include "animated-material.glsl"
 #include "optical-material.glsl"
 

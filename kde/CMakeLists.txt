@@ -30,6 +30,7 @@ find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS
     Gui
     Core
     DBus
+    Qml
     UiTools
     Widgets
     OpenGL

@@ -4,6 +4,8 @@
 mineralGL/
 ├── FILETREE.md              Project layout
 ├── LICENSE                  GNU GPL v3
+├── README.draft.md          Proposed README for the KDE theme repository
+├── docs/                    Test renders of the animated materials
 ├── README.md                Per-mineral demos, integration, and measured GPU cost
 ├── SESSION.md               Development and validation notes
 ├── .gitignore               Keeps generated KDE builds and Python caches out of source
@@ -28,7 +30,8 @@ mineralGL/
 │   │   ├── blursettings.h   Shared Kawase levels and offsets
 │   │   ├── componentmaterials.h Shared profile, legacy migration and surface classification
 │   │   ├── materialfinish.h Shared light/dark fill and gradient uniforms
-│   │   ├── materialmodels.h Material parameters and optical models
+│   │   ├── materialmodels.h Material parameters, presets and optical models
+│   │   ├── materialclock.h  Phases, lightning and eye poses for animated materials
 │   │   ├── wallpaperoptics.h Projects the shared profile into widget uniforms
 │   │   ├── surfaceoptics.h  Proportional geometry inputs to KWin
 │   │   ├── kwin_version_compat.h KWin ABI compatibility
@@ -40,7 +43,10 @@ mineralGL/
 │   ├── shared/
 │   │   ├── wallpapersettings.{cpp,h} Live config reader for the QML module
 │   │   ├── contrastpreset.h Legacy menu contrast profile reader
-│   │   └── glassink.h       Backdrop sample processing for compatible clients
+│   │   ├── glassink.h       Backdrop sample processing for compatible clients
+│   │   ├── retro-games.js   RetroGL games, shared with FabGUI
+│   │   ├── retrogames.h.in  Embeds the games in the binaries
+│   │   └── retroarcade.h    Runs the games in QJSEngine and returns the frame
 │   └── widgets/
 │       ├── CMakeLists.txt   Builds the QML module and installs the applets
 │       ├── build_widget_shaders.py Bakes the shared GLSL for Qt Quick

@@ -9,6 +9,7 @@
 
 #include "kwin_version_compat.h"
 #include "materialclock.h"
+#include "retroarcade.h"
 #include "roundedblurshape.h"
 #include "surfaceoptics.h"
 #include "materialfinish.h"
@@ -415,6 +416,9 @@ private:
     };
     SharedMaterial m_material;
     GlassMaterials::MaterialClock m_materialClock; ///< Phases shared by every animated surface.
+    RetroArcade m_retroArcade;                     ///< RetroGL games; created on first use.
+    std::unique_ptr<GLTexture> m_retroTexture;     ///< The arcade frame.
+    double m_retroClock = 0;                       ///< Game time already simulated.
     QHash<QString, float> m_geometryCalibration;
 #if defined(GLASS_WAYLAND) && defined(GLASS_KWIN_68)
     std::shared_ptr<ColorDescription> m_opticalColorDescription;
