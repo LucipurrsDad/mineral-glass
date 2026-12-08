@@ -2521,7 +2521,12 @@ void BlurEffect::blur(
                 const QVector2D surface(nativeBox.width() / viewport.scale(), nativeBox.height() / viewport.scale());
                 QMatrix4x4 hostUniform = GlassMaterials::hostUniform(animationSeed, host && material.shader.wildlife);
                 if (host && material.shader.model == GlassMaterials::Slime && material.shader.eyeActivity > 0) {
-                    const QVector2D centre(surface.x() * material.shader.eyePosition, surface.y() * .5f);
+                    const auto spot = m_eyeRoaming.spot();
+                    const QVector2D centre(surface.x() * spot.position, surface.y() * .5f);
+                    // The second surface value fades the eyes while they move.
+                    QVector4D slimeSurface = material.shader.surface;
+                    slimeSurface.setY(spot.fade);
+                    shader->setUniform(m_roundedOnscreenPass.opticalSurfaceLocation, slimeSurface);
                     const float radius = std::min({24.f, surface.y() * .32f, surface.x() / 11});
                     QVector2D look;
                     if (material.shader.cursorAware) {

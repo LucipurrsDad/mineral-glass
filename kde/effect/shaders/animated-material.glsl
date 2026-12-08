@@ -6,7 +6,7 @@
 // Uniform packing
 //   SlimeGL    opticalParameters  transparency, refraction, swirl, viscosity
 //              opticalDetail      drips, bubbles, bubble size, size randomness
-//              opticalSurface.x   glow
+//              opticalSurface.xy  glow, eye fade (set by the eye host)
 //              opticalTime.xy     time, flow phase
 //              opticalHost        [0] eye centre xy (logical px), eye radius, seed
 //                                 [1] left pose  [2] right pose  [3] eye shapes
@@ -70,8 +70,9 @@ vec3 lgShadeAnimatedMaterial(vec2 local, vec2 size, float edgeDistance, vec2 nor
             vec4 left = lgHostedEye(local, size, eyeRadius, opticalHost[1], opticalHost[3].xy, aa);
             vec4 right = lgHostedEye(local, size, eyeRadius * 0.92,
                 opticalHost[2] * vec4(1.087, 1.0, 1.0, 1.0), opticalHost[3].zw, aa);
-            display = mix(display, left.rgb, left.a);
-            display = mix(display, right.rgb, right.a);
+            // opticalSurface.y fades the pair while it moves to a new spot.
+            display = mix(display, left.rgb, left.a * opticalSurface.y);
+            display = mix(display, right.rgb, right.a * opticalSurface.y);
         }
     } else if (opticalModel == LG_RETRO_MODEL) {
         RetroSettings settings = RetroSettings(opticalParameters, opticalDetail);

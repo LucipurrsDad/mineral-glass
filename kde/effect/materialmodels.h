@@ -82,7 +82,6 @@ inline constexpr std::array slimeParameters{
     Parameter{"cursor", 0, 0, 1, 1},
     Parameter{"animated", 1, 0, 1, 1},
     Parameter{"rate", 30, 5, 60, 5},
-    Parameter{"eyePosition", .5, 0, 1, .01},
 };
 inline constexpr std::array riptideParameters{
     Parameter{"transparency", .42, 0, 1, .01},
@@ -244,7 +243,6 @@ struct ShaderSettings {
     int interval = 0;
     float eyeActivity = 0;      // SlimeGL; 0 hides the eyes
     bool cursorAware = false;   // SlimeGL
-    float eyePosition = .5f;    // SlimeGL: along the host surface, 0 = left end
     float lightningFrequency = 0, lightningIntensity = 0; // RiptideGL; frequency 0 = off
     bool wildlife = false;      // RiptideGL
     int retroGenre = 8;         // RetroGL
@@ -286,7 +284,6 @@ inline ShaderSettings shaderSettings(const QJsonObject &profile)
         const bool eyes = v(11) >= .5f;
         result.eyeActivity = eyes ? std::max(v(10), .001f) : 0;
         result.cursorAware = v(12) >= .5f;
-        result.eyePosition = v(15);
         result.speeds = {(v(2) > 0 || v(5) > 0 || v(6) > 0) ? 1.f : 0.f, v(2), eyes ? v(10) * 2 : 0};
         if (v(13) >= .5f && !result.speeds.isNull()) result.interval = qRound(1000 / v(14));
     } else if (result.model == Riptide) {

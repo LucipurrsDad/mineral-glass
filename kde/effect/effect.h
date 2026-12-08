@@ -416,6 +416,7 @@ private:
     };
     SharedMaterial m_material;
     GlassMaterials::MaterialClock m_materialClock; ///< Phases shared by every animated surface.
+    GlassMaterials::EyeRoaming m_eyeRoaming;       ///< Where the SlimeGL eyes currently sit.
     RetroArcade m_retroArcade;                     ///< RetroGL games; created on first use.
     std::unique_ptr<GLTexture> m_retroTexture;     ///< The arcade frame.
     double m_retroClock = 0;                       ///< Game time already simulated.

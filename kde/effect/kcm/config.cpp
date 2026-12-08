@@ -374,7 +374,7 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
         {i18n("Transparency"), i18n("Refraction"), i18n("Slime motion"), i18n("Swirl strength"), i18n("Viscosity"),
          i18n("Drips"), i18n("Bubbles"), i18n("Bubble size"), i18n("Bubble size randomness"), i18n("Glow"),
          i18n("Eye activity"), i18n("Living eyes (0 or 1)"), i18n("Cursor awareness (0 or 1)"),
-         i18n("Animate (0 or 1)"), i18n("Updates per second"), i18n("Eye position along the dock")});
+         i18n("Animate (0 or 1)"), i18n("Updates per second")});
     addPresets(slime, QStringLiteral("slime"), GlassMaterials::slimeParameters, GlassMaterials::slimePresets);
     auto *riptide = addParameters(QStringLiteral("riptide"), GlassMaterials::riptideParameters,
         {i18n("Transparency"), i18n("Refraction"), i18n("Water depth"), i18n("Water clarity"),

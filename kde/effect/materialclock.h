@@ -4,6 +4,7 @@
 #include "materialmodels.h"
 #include <QElapsedTimer>
 #include <QMatrix4x4>
+#include <QRandomGenerator>
 #include <QVector2D>
 #include <algorithm>
 #include <array>
@@ -81,6 +82,48 @@ private:
     QElapsedTimer m_timer;
     qint64 m_last = -1;
     std::array<double, 3> m_phases{};
+};
+
+// Where the SlimeGL eyes sit on their host surface. They stay at a random
+// spot for 20 to 60 seconds, fade out, and fade back in somewhere else.
+class EyeRoaming
+{
+public:
+    struct Spot {
+        float position; // along the surface, 0 = left end, 1 = right end
+        float fade;     // 0 hidden, 1 fully visible
+    };
+
+    Spot spot()
+    {
+        constexpr double fadeSeconds = 1.4;
+        if (!m_timer.isValid()) {
+            m_timer.start();
+            move(0);
+        }
+        const double now = m_timer.elapsed() / 1000.0;
+        if (now >= m_leave + fadeSeconds) move(now);
+        const double in = (now - m_arrive) / fadeSeconds, out = (m_leave + fadeSeconds - now) / fadeSeconds;
+        const double t = std::clamp(std::min(in, out), 0.0, 1.0);
+        return {m_position, float(t * t * (3 - 2 * t))};
+    }
+
+private:
+    void move(double now)
+    {
+        auto *random = QRandomGenerator::global();
+        // Keep clear of the rounded ends, and move far enough to be noticed.
+        float next = m_position;
+        for (int tries = 0; tries < 8 && std::abs(next - m_position) < .15f; ++tries)
+            next = .08f + .84f * float(random->generateDouble());
+        m_position = next;
+        m_arrive = now;
+        m_leave = now + 20 + 40 * random->generateDouble();
+    }
+
+    QElapsedTimer m_timer;
+    float m_position = -1;
+    double m_arrive = 0, m_leave = 0;
 };
 
 // SlimeGL eye poses: deterministic glances at irregular intervals, the same
