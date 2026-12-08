@@ -2,6 +2,21 @@
 
 ## Current build stage
 
+Branch `kde-theme` is the new repository layout: the KDE project at the root,
+a new demo under `demo/` showing all 15 materials, `install.sh` (curl
+installer, updater and daily user timer) and the approved README. Not pushed.
+
+Verified: clean-clone build through `install.sh` in dry-run mode; the demo in
+Chromium with no console errors; all three animated materials in the widget
+module. Not verified: the KWin path (needs install and a fresh login), the
+installer's privileged install step and the timer, SlimeGL eye roaming on the
+dock. Build directory is now `build/`, not `build/kde`.
+
+Before pushing: reboot, check the KWin surfaces, then push `kde-theme` to
+`main` and enable GitHub Pages for `demo/` if it is not already on.
+
+## Earlier stage
+
 Branch `kde-theme` (local, not pushed, not installed) adds three animated
 materials to the KDE build: SlimeGL (model 13), RiptideGL (14) and RetroGL (15).
 They share FabGUI's shader cores, a host clock with a capped repaint loop in

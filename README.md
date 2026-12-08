@@ -5,9 +5,10 @@ material behind translucent windows, panels, menus and popups; a matching Qt
 Quick module draws the same material on desktop widgets. Pick a material once
 and every surface follows it.
 
-![mineralGL desktop](docs/desktop.png)
+[![Fifteen mineralGL materials refracting the same moving backdrop](docs/demo.jpg)](https://lucipurrsdad.github.io/mineralGL/demo/)
 
-> Screenshot placeholder: replace `docs/desktop.png` before publishing.
+**[Open the live demo ↗](https://lucipurrsdad.github.io/mineralGL/demo/)** · every material rendered in your browser by the
+same shader code the desktop uses. Click one for a close-up. It needs WebGL 2.
 
 ## Materials
 
@@ -24,7 +25,7 @@ and every surface follows it.
 | ObsidianGL | Dark volcanic glass with a polished rim |
 | FluoriteGL | Lavender, mint and blue strata |
 | AgateGL | Curved ivory and honey bands |
-| SlimeGL (animated) | Swirling ectoplasm with drips, bubbles and a pair of eyes on the dock |
+| SlimeGL (animated) | Swirling ectoplasm with drips, bubbles and a pair of eyes that wander along the dock |
 | RiptideGL (animated) | Ocean surface with waves, caustics, foam, wildlife and weather |
 | RetroGL (animated) | Eight miniature games that play themselves, with 1-bit or 2-bit palettes and CRT effects |
 
@@ -48,6 +49,8 @@ when animation is switched off.
 - **Desktop widgets**: calendar, analog and digital clocks, world clocks, now
   playing, photos, timer, weather and system load.
 - **Tray shortcut** that opens the settings module.
+- **Live demo** (`demo/`): a static page that renders every material with
+  WebGL 2.
 
 ## Requirements
 
@@ -59,7 +62,41 @@ when animation is switched off.
 
 Developed on CachyOS with Plasma 6.8 and an AMD Radeon RX 9070 XT.
 
-## Install
+## Install and update
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineralGL/main/install.sh | bash
+```
+
+The same line installs and updates. It keeps a checkout under
+`~/.local/share/mineralGL/src`, builds it as your user, and installs to `/usr`,
+which asks for your password once. Log out and back in so KWin and Plasma load
+the new modules, then open **System Settings → Desktop Effects → mineralGL**.
+
+### Automatic updates
+
+The installer enables a daily update check, a systemd user timer. When
+`main` has a new commit it builds it in the background and then installs it.
+Because the install writes to `/usr`, you get one authentication prompt; if you
+cancel it, the installed version stays and it asks again the next day. A build
+that fails changes nothing. An update takes effect at your next login.
+
+```sh
+systemctl --user disable --now mineralgl-update.timer   # turn it off
+systemctl --user list-timers mineralgl-update.timer     # see the next check
+~/.local/share/mineralGL/update.sh --check              # is there an update?
+```
+
+To install without the timer, run the installer with `MINERALGL_AUTO_UPDATE=0`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineralGL/main/install.sh | MINERALGL_AUTO_UPDATE=0 bash
+```
+
+Automatic updates run whatever is on this repository's `main` branch on your
+machine. Turn them off if you would rather read a change before installing it.
+
+### Build it yourself
 
 ```sh
 git clone https://github.com/LucipurrsDad/mineralGL.git
@@ -68,9 +105,6 @@ cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
 sudo cmake --install build
 ```
-
-Log out and back in so KWin and Plasma load the new modules, then open
-**System Settings → Desktop Effects → mineralGL**.
 
 Plasma prefers widgets under `~/.local/share/plasma/plasmoids` to system
 copies. If you have older copies with the same package IDs, move them out of
@@ -136,7 +170,7 @@ Issues and pull requests are welcome.
   GLSL 4.40.
 - The SlimeGL, RiptideGL and RetroGL shader cores and `shared/retro-games.js`
   are shared with FabGUI. Change them there and copy the file, so both stay
-  identical.
+  identical. `demo/sync-from-fabgui.sh` refreshes the demo's copies.
 - Keep upstream copyright headers and add yours to files you change.
 
 ## License
