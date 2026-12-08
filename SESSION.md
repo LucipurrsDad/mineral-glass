@@ -15,6 +15,14 @@ dock. Build directory is now `build/`, not `build/kde`.
 Before pushing: reboot, check the KWin surfaces, then push `kde-theme` to
 `main` and enable GitHub Pages for `demo/` if it is not already on.
 
+Milky Opal text: widgets take their ink from the material regardless of
+Adaptive Contrast, and the settings module has "Match the color scheme to the
+material" (kwinrc `MatchColorScheme`, default on, acts only on Apply). It runs
+`mac-tahoe-theme-switch light|dark` when present, otherwise
+`plasma-apply-colorscheme`, and remembers the scheme it leaves
+(`SchemeBeforeDark` / `SchemeBeforeLight`) to restore it later. Built, not yet
+exercised.
+
 ## Earlier stage
 
 Branch `kde-theme` (local, not pushed, not installed) adds three animated

@@ -12,12 +12,18 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QDir>
+#include <QApplication>
+#include <QCheckBox>
+#include <QPalette>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QLabel>
 #include <QDBusMessage>
 #include <QScrollArea>
 
 #include "kwineffects_interface.h"
 #include <KConfigGroup>
+#include <KSharedConfig>
 #include <KPluginFactory>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -305,6 +311,11 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
     for (int i = 0; i < names.size(); ++i)
         m_shaderSelector->addItem(names.at(i), GlassMaterials::shaderKeys.at(i));
     ui.presetGroupForm->insertRow(0, i18n("Material"), m_shaderSelector);
+    m_matchScheme = new QCheckBox(i18n("Match the color scheme to the material"), group);
+    m_matchScheme->setObjectName(QStringLiteral("matchColorScheme"));
+    m_matchScheme->setToolTip(i18n("The glass cannot recolor text drawn by panels and applications. When you apply a light material such as Milky OpalGL, switch the desktop to a light color scheme so that text turns dark; switch to a dark scheme for a dark material. Materials without a fixed lightness leave the scheme alone."));
+    ui.presetGroupForm->insertRow(1, QString(), m_matchScheme);
+    connect(m_matchScheme, &QCheckBox::toggled, this, [this] { if (!m_loading) setNeedsSave(true); });
     auto *note = new QLabel(i18n("Mineral, liquid and animated profiles are available on widgets and in KWin 6.8 Wayland. Other compositor backends use Classic glass. SlimeGL and RiptideGL repaint the surfaces they cover at their update rate."), group);
     note->setWordWrap(true);
     form->addRow(note);
@@ -543,6 +554,9 @@ void LiquidGlassEffectConfig::load()
     const int index = ui.kcfg_MaterialPreset->currentIndex();
     const auto current = GlassMaterials::readUnified(group, presetAt(index));
     showProfile(current);
+    m_loading = true;
+    m_matchScheme->setChecked(group.readEntry("MatchColorScheme", true));
+    m_loading = false;
     setNeedsSave(false);
 }
 
@@ -600,6 +614,7 @@ void LiquidGlassEffectConfig::save()
     // selection explicitly, using stable IDs rather than combo-box positions.
     group.writeEntry("MaterialPreset", ui.kcfg_MaterialPreset->presetValue());
     group.writeEntry(GlassMaterials::unifiedKey, QJsonDocument(current).toJson(QJsonDocument::Compact));
+    group.writeEntry("MatchColorScheme", m_matchScheme->isChecked());
     if (migrating) {
         for (const auto *key : {"ComponentMaterials", "ComponentMaterialProfiles", "GlobalMaterialProfile"})
             group.deleteEntry(key);
@@ -624,6 +639,39 @@ void LiquidGlassEffectConfig::save()
         loaded.waitForFinished();
         if (!loaded.isError() && loaded.value()) interface.reconfigureEffect(effect);
     }
+    if (m_matchScheme->isChecked()) matchColorScheme(m_shaderSelector->currentIndex());
+}
+
+// Text on panels and in applications belongs to the color scheme, not to the
+// glass. Runs only on Apply, so nothing changes the scheme behind the user.
+void LiquidGlassEffectConfig::matchColorScheme(int model)
+{
+    const int lightness = GlassMaterials::materialLightness(model);
+    if (lightness < 0) return;
+    const bool light = lightness == 1;
+    const bool isLight = qApp->palette().color(QPalette::Window).lightnessF() >= .5;
+    if (light == isLight) return;
+    // Remember the scheme being left, so returning to this polarity later
+    // restores the user's own choice (for example a custom dark scheme).
+    auto group = BlurConfig::self()->config()->group(QStringLiteral("Effect-liquidglass"));
+    const QString current = KSharedConfig::openConfig(QStringLiteral("kdeglobals"))
+        ->group(QStringLiteral("General")).readEntry("ColorScheme", QString());
+    if (!current.isEmpty()) group.writeEntry(isLight ? "SchemeBeforeDark" : "SchemeBeforeLight", current);
+    group.sync();
+    const QString remembered = group.readEntry(light ? "SchemeBeforeDark" : "SchemeBeforeLight", QString());
+    const QString target = light ? QStringLiteral("light") : QStringLiteral("dark");
+    const QString apply = QStandardPaths::findExecutable(QStringLiteral("plasma-apply-colorscheme"));
+    // The Tahoe shell's switcher also moves Kvantum, GTK and the Plasma theme.
+    QString switcher = QStandardPaths::findExecutable(QStringLiteral("mac-tahoe-theme-switch"),
+        {QDir::homePath() + QStringLiteral("/.local/bin")});
+    if (switcher.isEmpty()) switcher = QStandardPaths::findExecutable(QStringLiteral("mac-tahoe-theme-switch"));
+    const QString scheme = !remembered.isEmpty() ? remembered
+        : switcher.isEmpty() ? (light ? QStringLiteral("BreezeLight") : QStringLiteral("BreezeDark")) : QString();
+    // Run in order: the switcher first, then the remembered scheme on top.
+    // Arguments are passed as positional parameters, never spliced into the script.
+    QProcess::startDetached(QStringLiteral("/bin/sh"), {QStringLiteral("-c"),
+        QStringLiteral("[ -n \"$1\" ] && \"$1\" \"$2\"; [ -n \"$3\" ] && [ -n \"$4\" ] && \"$3\" \"$4\"; true"),
+        QStringLiteral("mineralgl-scheme"), switcher, target, apply, scheme});
 }
 
 } // namespace KWin

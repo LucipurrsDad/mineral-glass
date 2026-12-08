@@ -43,6 +43,8 @@ private:
     QMap<QString, QDoubleSpinBox *> m_geometry;
     QMap<QString, QDoubleSpinBox *> m_bevelMultipliers;
     QComboBox *m_shaderSelector = nullptr;
+    QCheckBox *m_matchScheme = nullptr;
+    void matchColorScheme(int model);
     QDoubleSpinBox *m_mineralTint = nullptr;
     QJsonObject m_mineralTints;
     QWidget *m_fleckGroup = nullptr;

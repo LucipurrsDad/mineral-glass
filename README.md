@@ -124,10 +124,12 @@ Qt or GTK theme.
 
 ## Known limits
 
-- With a light material such as Milky OpalGL, text drawn by panels and
-  applications keeps the colour of the active colour scheme. The effect adapts
-  the glass under the text when Adaptive Contrast is on, but it cannot recolour
-  another program's text.
+- The glass cannot recolour text drawn by panels and applications; that text
+  belongs to the colour scheme. With **Match the color scheme to the material**
+  on (the default), applying a light material such as Milky OpalGL switches the
+  desktop to a light scheme, and a dark material switches it back to the scheme
+  you had. It acts only when you press Apply. Desktop widgets always pick dark
+  or light text from the material.
 - Animated materials cost a repaint of each covered surface per update.
 
 ## Credits

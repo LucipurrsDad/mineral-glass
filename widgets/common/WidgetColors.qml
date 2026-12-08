@@ -13,7 +13,9 @@ QtObject {
     readonly property bool isGlass: true
     readonly property bool isSolid: false
     readonly property var optics: WallpaperSettings.wallpaperOptics
-    readonly property bool useMaterialPalette: isGlass && optics.adaptive && optics.materialLightness >= 0
+    // A material with a fixed polarity (Milky Opal is light, Ruby is dark)
+    // decides the ink by itself, whether or not Adaptive Contrast is on.
+    readonly property bool useMaterialPalette: isGlass && optics.materialLightness >= 0
     readonly property bool glassIsLight: useMaterialPalette ? optics.materialLightness === 1 : isLight
 
     readonly property color background: isLight ? "#f2f2f7" : "#1c1c1e"
