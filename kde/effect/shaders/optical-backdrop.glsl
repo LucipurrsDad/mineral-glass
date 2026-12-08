@@ -12,6 +12,9 @@ uniform vec4 opticalDetail;
 uniform vec4 opticalSurface;
 uniform vec4 opticalFlecks;
 uniform vec4 opticalGemstone;
+uniform vec4 opticalExtra;
+uniform vec4 opticalTime; // animated materials: host-accumulated phases
+uniform mat4 opticalHost; // animated materials: per-surface seed and hosted features
 #endif
 
 const float lgPqM1 = 2610.0 / 16384.0;

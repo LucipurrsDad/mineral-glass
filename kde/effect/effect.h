@@ -8,6 +8,7 @@
 #pragma once
 
 #include "kwin_version_compat.h"
+#include "materialclock.h"
 #include "roundedblurshape.h"
 #include "surfaceoptics.h"
 #include "materialfinish.h"
@@ -94,6 +95,7 @@ struct BlurEffectData
     QElapsedTimer contrastTimer;
     bool contrastScheduled = false;
     QColor contrastColor;
+    bool animationScheduled = false; ///< One pending repaint for an animated material.
     QByteArray contrastGrid;
     QRect sampleBounds;
     QRect contrastBounds;
@@ -339,6 +341,9 @@ private:
         int opticalSurfaceLocation = -1;
         int opticalFlecksLocation = -1;
         int opticalGemstoneLocation = -1;
+        int opticalExtraLocation = -1;
+        int opticalTimeLocation = -1;
+        int opticalHostLocation = -1;
         int edgeLensDepthLocation = -1;
         int dockSurfaceLocation = -1;
         int highlightWidthLocation;
@@ -409,6 +414,7 @@ private:
         GlassMaterials::Finish light, dark;
     };
     SharedMaterial m_material;
+    GlassMaterials::MaterialClock m_materialClock; ///< Phases shared by every animated surface.
     QHash<QString, float> m_geometryCalibration;
 #if defined(GLASS_WAYLAND) && defined(GLASS_KWIN_68)
     std::shared_ptr<ColorDescription> m_opticalColorDescription;

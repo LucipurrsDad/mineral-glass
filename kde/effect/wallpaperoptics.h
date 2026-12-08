@@ -32,6 +32,8 @@ inline QVariantMap wallpaperOptics(const QJsonObject &profile, bool adaptive)
         {QStringLiteral("surface"), QVariant::fromValue(shader.surface)},
         {QStringLiteral("flecks"), QVariant::fromValue(shader.flecks)},
         {QStringLiteral("gemstone"), QVariant::fromValue(shader.gemstone)},
+        {QStringLiteral("extra"), QVariant::fromValue(shader.extra)},
+        {QStringLiteral("animated"), isAnimated(shader.model)},
         {QStringLiteral("materialLightness"), materialLightness(shader.model)},
         {QStringLiteral("ratios"), QVariant::fromValue(QVector4D(ratio("BevelRatio"), ratio("BezelRatio"),
              ratio("RefractionRatio"), ratio("ChromaticShiftRatio")))},

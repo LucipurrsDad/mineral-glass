@@ -300,11 +300,12 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
     const QStringList names{ i18n("Classic glass"), QStringLiteral("LiquidGL"), i18n("Milky OpalGL"),
         i18n("Black OpalGL"), QStringLiteral("JadeGL"), QStringLiteral("PatinaGL"), QStringLiteral("SapphireGL"),
         QStringLiteral("AmberGL"), QStringLiteral("LabradoriteGL"), QStringLiteral("ObsidianGL"),
-        QStringLiteral("FluoriteGL"), QStringLiteral("AgateGL"), QStringLiteral("RubyGL") };
+        QStringLiteral("FluoriteGL"), QStringLiteral("AgateGL"), QStringLiteral("RubyGL"),
+        QStringLiteral("SlimeGL"), QStringLiteral("RiptideGL") };
     for (int i = 0; i < names.size(); ++i)
         m_shaderSelector->addItem(names.at(i), GlassMaterials::shaderKeys.at(i));
     ui.presetGroupForm->insertRow(0, i18n("Material"), m_shaderSelector);
-    auto *note = new QLabel(i18n("Mineral and liquid profiles are available on widgets and in KWin 6.8 Wayland. Other compositor backends use Classic glass."), group);
+    auto *note = new QLabel(i18n("Mineral, liquid and animated profiles are available on widgets and in KWin 6.8 Wayland. Other compositor backends use Classic glass. SlimeGL and RiptideGL repaint the surfaces they cover at their update rate."), group);
     note->setWordWrap(true);
     form->addRow(note);
     const auto addParameters = [&](const QString &family, const auto &parameters, const QStringList &labels) {
@@ -352,6 +353,41 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
     auto *amber = addParameters(QStringLiteral("amber"), GlassMaterials::amberParameters,
         {i18n("Inclusion density"), i18n("Inclusion size"), i18n("Inclusion depth")});
     auto *ruby = addParameters(QStringLiteral("ruby"), GlassMaterials::rubyParameters, {i18n("Transparency")});
+    // Animated materials: a preset row, then every control. Switches are
+    // stored as numbers, so they use the same fields (0 = off, 1 = on).
+    const auto addPresets = [&](QWidget *fields, const QString &family, const auto &parameters, const auto &presets) {
+        auto *choice = new QComboBox(fields);
+        choice->setObjectName(QStringLiteral("optical_") + family + QStringLiteral("_preset"));
+        choice->addItem(i18n("Custom"));
+        for (const auto &preset : presets) choice->addItem(QString::fromLatin1(preset.name));
+        static_cast<QFormLayout *>(fields->layout())->insertRow(0, i18n("Preset"), choice);
+        connect(choice, &QComboBox::activated, this, [this, family, &parameters, &presets](int index) {
+            if (index < 1) return;
+            const auto fieldsFor = m_shaderFields.value(family);
+            for (const auto &parameter : parameters)
+                fieldsFor.value(QString::fromLatin1(parameter.key))->setValue(parameter.initial);
+            for (const auto &value : presets[index - 1].values)
+                fieldsFor.value(QString::fromLatin1(value.key))->setValue(value.value);
+        });
+    };
+    auto *slime = addParameters(QStringLiteral("slime"), GlassMaterials::slimeParameters,
+        {i18n("Transparency"), i18n("Refraction"), i18n("Slime motion"), i18n("Swirl strength"), i18n("Viscosity"),
+         i18n("Drips"), i18n("Bubbles"), i18n("Bubble size"), i18n("Bubble size randomness"), i18n("Glow"),
+         i18n("Eye activity"), i18n("Living eyes (0 or 1)"), i18n("Cursor awareness (0 or 1)"),
+         i18n("Animate (0 or 1)"), i18n("Updates per second"), i18n("Eye position along the dock")});
+    addPresets(slime, QStringLiteral("slime"), GlassMaterials::slimeParameters, GlassMaterials::slimePresets);
+    auto *riptide = addParameters(QStringLiteral("riptide"), GlassMaterials::riptideParameters,
+        {i18n("Transparency"), i18n("Refraction"), i18n("Water depth"), i18n("Water clarity"),
+         i18n("Water color (turquoise to indigo)"), i18n("Reflection strength"), i18n("Surface roughness"),
+         i18n("Ocean motion"), i18n("Wave height"), i18n("Wave scale (px)"), i18n("Wave steepness"),
+         i18n("Current speed"), i18n("Current direction (°)"), i18n("Turbulence"), i18n("Ripples"),
+         i18n("Caustic intensity"), i18n("Caustic scale (px)"), i18n("Caustic motion"),
+         i18n("Wildlife (0 or 1)"), i18n("Wildlife density"), i18n("Bioluminescence (0 or 1)"),
+         i18n("Plankton density"), i18n("Plankton glow"), i18n("Seafoam density"), i18n("Seafoam intensity"),
+         i18n("Sunlight"), i18n("Moonlight"), i18n("Light direction (°)"), i18n("Lightning (0 or 1)"),
+         i18n("Lightning frequency"), i18n("Lightning intensity"), i18n("Animate (0 or 1)"),
+         i18n("Updates per second")});
+    addPresets(riptide, QStringLiteral("riptide"), GlassMaterials::riptideParameters, GlassMaterials::riptidePresets);
     m_fleckGroup = new QWidget(group);
     auto *fleckRows = new QFormLayout(m_fleckGroup);
     fleckRows->setContentsMargins(0, 0, 0, 0);
@@ -391,7 +427,9 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
     const auto showFields = [=, this](int model) {
         liquid->setVisible(model == GlassMaterials::Liquid);
         opal->setVisible(model == GlassMaterials::MilkyOpal || model == GlassMaterials::BlackOpal);
-        mineral->setVisible(model >= GlassMaterials::Jade);
+        mineral->setVisible(GlassMaterials::isMineral(model));
+        slime->setVisible(model == GlassMaterials::Slime);
+        riptide->setVisible(model == GlassMaterials::Riptide);
         amber->setVisible(model == GlassMaterials::Amber);
         ruby->setVisible(model == GlassMaterials::Ruby);
         showFleckSettings(model);
@@ -478,6 +516,8 @@ void LiquidGlassEffectConfig::showProfile(const QJsonObject &profile)
     restore(QStringLiteral("mineral"), GlassMaterials::mineralParameters);
     restore(QStringLiteral("amber"), GlassMaterials::amberParameters);
     restore(QStringLiteral("ruby"), GlassMaterials::rubyParameters);
+    restore(QStringLiteral("slime"), GlassMaterials::slimeParameters);
+    restore(QStringLiteral("riptide"), GlassMaterials::riptideParameters);
     m_mineralTints = profile.value(QStringLiteral("shaderProfiles")).toObject().value(QStringLiteral("mineralTints")).toObject();
     m_flecks = profile.value(QStringLiteral("shaderProfiles")).toObject().value(QStringLiteral("flecks")).toObject();
     m_shaderSelector->setCurrentIndex(std::max(0, m_shaderSelector->findData(profile.value(GlassMaterials::shaderKey).toString())));

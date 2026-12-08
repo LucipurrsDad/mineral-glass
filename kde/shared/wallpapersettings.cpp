@@ -19,6 +19,10 @@ WallpaperSettings::WallpaperSettings(QObject *parent)
     connect(&m_debounce, &QTimer::timeout, this, &WallpaperSettings::reload);
     QDBusConnection::sessionBus().connect(QString(), QStringLiteral("/org/mineralgl/Settings"),
         QStringLiteral("org.mineralgl.Settings"), QStringLiteral("changed"), this, SLOT(reload()));
+    m_animation.setTimerType(Qt::PreciseTimer);
+    connect(&m_animation, &QTimer::timeout, this, [this] {
+        if (m_clock.advance(m_shader)) Q_EMIT tick();
+    });
     reload();
 }
 
@@ -33,6 +37,13 @@ void WallpaperSettings::reload()
     const auto presets = QJsonDocument::fromJson(materialPresetsJson).array();
     const auto profile = GlassMaterials::readUnified(group, GlassMaterials::activePreset(group, presets));
     const auto optics = GlassMaterials::wallpaperOptics(profile, group.readEntry("DynamicTinting", true));
+    m_shader = GlassMaterials::shaderSettings(profile);
+    if (m_shader.interval > 0) {
+        m_animation.start(m_shader.interval);
+    } else {
+        m_animation.stop();
+        m_clock.advance(m_shader); // forget the last tick so a resume does not jump
+    }
     if (optics == m_optics) return;
     m_optics = optics;
     Q_EMIT changed();

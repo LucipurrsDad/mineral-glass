@@ -406,6 +406,9 @@ BlurEffect::BlurEffect()
         m_roundedOnscreenPass.opticalSurfaceLocation = m_roundedOnscreenPass.shader->uniformLocation("opticalSurface");
         m_roundedOnscreenPass.opticalFlecksLocation = m_roundedOnscreenPass.shader->uniformLocation("opticalFlecks");
         m_roundedOnscreenPass.opticalGemstoneLocation = m_roundedOnscreenPass.shader->uniformLocation("opticalGemstone");
+        m_roundedOnscreenPass.opticalExtraLocation = m_roundedOnscreenPass.shader->uniformLocation("opticalExtra");
+        m_roundedOnscreenPass.opticalTimeLocation = m_roundedOnscreenPass.shader->uniformLocation("opticalTime");
+        m_roundedOnscreenPass.opticalHostLocation = m_roundedOnscreenPass.shader->uniformLocation("opticalHost");
         m_roundedOnscreenPass.edgeLensDepthLocation = m_roundedOnscreenPass.shader->uniformLocation("edgeLensDepth");
         m_roundedOnscreenPass.dockSurfaceLocation = m_roundedOnscreenPass.shader->uniformLocation("dockSurface");
         m_roundedOnscreenPass.highlightWidthLocation = m_roundedOnscreenPass.shader->uniformLocation("highlightWidth");
@@ -2225,6 +2228,23 @@ void BlurEffect::blur(
         if (m_opticalTransfer >= 0) opticalModel = material.shader.model;
     }
 #endif
+    // Animated materials: advance the shared clock when a tick is due and
+    // ask for one repaint at the next tick. Each paint schedules at most one,
+    // so the loop ends by itself once the surface is no longer drawn.
+    const bool animatedMaterial = GlassMaterials::isAnimated(opticalModel);
+    const float animationSeed = float(qHash(w->internalId()) % 65521u);
+    if (animatedMaterial && material.shader.interval > 0 && effects->animationTimeFactor() > 0) {
+        m_materialClock.advance(material.shader);
+        if (!blurInfo.animationScheduled) {
+            blurInfo.animationScheduled = true;
+            QTimer::singleShot(std::chrono::milliseconds(m_materialClock.remaining(material.shader)), Qt::PreciseTimer, this, [this, w] {
+                const auto found = m_windows.find(w);
+                if (found == m_windows.end()) return;
+                found->second.animationScheduled = false;
+                effects->addRepaint(w->frameGeometry().toAlignedRect());
+            });
+        }
+    }
     const bool darkAppearance = windowPalette.color(QPalette::Window).lightnessF() < .5;
     const auto &finish = darkAppearance ? material.dark : material.light;
     const QVector3D fillTint = darkAppearance ? QVector3D(0, 0, 0) : QVector3D(1, 1, 1);
@@ -2478,6 +2498,30 @@ void BlurEffect::blur(
             shader->setUniform(m_roundedOnscreenPass.opticalSurfaceLocation, material.shader.surface);
             shader->setUniform(m_roundedOnscreenPass.opticalFlecksLocation, material.shader.flecks);
             shader->setUniform(m_roundedOnscreenPass.opticalGemstoneLocation, material.shader.gemstone);
+            if (animatedMaterial) {
+                // Eyes and wildlife live on one surface, the dock or panel,
+                // so the desktop has a single pair of eyes and one shoal.
+                const bool host = w->isDock();
+                const QVector2D surface(nativeBox.width() / viewport.scale(), nativeBox.height() / viewport.scale());
+                QMatrix4x4 hostUniform = GlassMaterials::hostUniform(animationSeed, host && material.shader.wildlife);
+                if (host && material.shader.model == GlassMaterials::Slime && material.shader.eyeActivity > 0) {
+                    const QVector2D centre(surface.x() * material.shader.eyePosition, surface.y() * .5f);
+                    const float radius = std::min({24.f, surface.y() * .32f, surface.x() / 11});
+                    QVector2D look;
+                    if (material.shader.cursorAware) {
+                        const QPointF cursor = Effect::cursorPos();
+                        const QVector2D delta(float(cursor.x() - transformedRect.x()) - centre.x(),
+                                              float(cursor.y() - transformedRect.y()) - centre.y());
+                        look = delta / std::max(48.f, delta.length());
+                    }
+                    hostUniform = GlassMaterials::hostUniform(animationSeed, false, centre, radius,
+                        GlassMaterials::slimeEyePose(m_materialClock.phase(2), material.shader.eyeActivity,
+                                                     material.shader.cursorAware ? &look : nullptr));
+                }
+                shader->setUniform(m_roundedOnscreenPass.opticalExtraLocation, material.shader.extra);
+                shader->setUniform(m_roundedOnscreenPass.opticalTimeLocation, m_materialClock.time(material.shader));
+                shader->setUniform(m_roundedOnscreenPass.opticalHostLocation, hostUniform);
+            }
         }
 #endif
         m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.mvpMatrixLocation, projectionMatrix);

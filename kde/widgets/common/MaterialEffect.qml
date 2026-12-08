@@ -31,6 +31,10 @@ ShaderEffect {
     readonly property vector4d opticalSurface: optics.surface
     readonly property vector4d opticalFlecks: optics.flecks
     readonly property vector4d opticalGemstone: optics.gemstone
+    readonly property vector4d opticalExtra: optics.extra
+    // Bound only for animated materials, so static ones never repaint on a tick.
+    readonly property vector4d opticalTime: optics.animated ? WallpaperSettings.opticalTime : Qt.vector4d(0, 0, 0, 0)
+    readonly property matrix4x4 opticalHost: WallpaperSettings.opticalHost(uvOffset.x * 8192, uvOffset.y * 8192)
     readonly property vector4d wallpaperBands: Qt.vector4d(band(optics.ratios.x), band(optics.ratios.y),
                                                             band(optics.ratios.z), band(optics.ratios.w))
     readonly property vector3d wallpaperLens: Qt.vector3d(band(optics.highlightRatio),

@@ -27,6 +27,10 @@ vec3 lgShadeOpticalMaterial(vec2 localDevice, vec2 sizeDevice, float d, vec2 nor
         return lgOpticalEncode(shadeOpal(local, d, normal, pixelWidth, screen, screenSize, preset,
             refractionBand, bezel, chromaticOffset, opticalFlecks, opticalGemstone));
     }
+    if (lgAnimatedModel(opticalModel)) {
+        return lgOpticalEncode(lgShadeAnimatedMaterial(local, sizeDevice * pixelWidth, d, normal,
+            screen, screenSize, pixelWidth));
+    }
     // The MineralGL profile constants begin at 0 (Jade), after the compositor's
     // original Acrylic, Liquid and the two Opal entries.
     return lgOpticalEncode(shadeMineral(local, d, normal, pixelWidth, screen, screenSize, opticalModel - 4,
@@ -47,7 +51,7 @@ vec3 lgOpticalInkContrast(vec3 encoded, bool protectInk)
         // resin layers, inclusions and the moving backdrop in the shadows.
         c = 0.22 + 0.78 * c;
     }
-    if (opticalModel >= 4 && opticalParameters.z != 0.0) {
+    if (opticalModel >= 4 && opticalModel <= LG_RUBY_MODEL && opticalParameters.z != 0.0) {
         // Mix the tint in reference-white space without changing the surface
         // alpha. Keep some of the original color and respect the ink limits.
         float adjustment = opticalParameters.z;

@@ -26,6 +26,9 @@ vec3 lgOpticalBackdrop(vec2 topLeftUV)
 #include "gemstone-optics.glsl"
 #include "opal-material.glsl"
 #include "mineral-material.glsl"
+#include "slime.glsl"
+#include "riptide.glsl"
+#include "animated-material.glsl"
 #define rgbDriftStrength (wallpaperBands.w * wallpaperDpr)
 #include "optical-material.glsl"
 
