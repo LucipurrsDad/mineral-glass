@@ -139,7 +139,7 @@ find_package(KDecoration3 REQUIRED)
 
 add_subdirectory(effect)
 add_subdirectory(widgets)
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE" NOTICE.md licenses/GPL-2.0.txt
+install(FILES LICENSE NOTICE.md licenses/GPL-2.0.txt
     DESTINATION "${KDE_INSTALL_DATADIR}/licenses/mineralGL")
 
 feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)

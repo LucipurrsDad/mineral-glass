@@ -1,73 +1,146 @@
-# MineralGL
+# mineralGL
 
-Nine GPU-rendered minerals. Each shares a refraction pass but has its own substrate, grain or banding, wavelength-dependent absorption, and polished-edge response. The reference lines are sampled from an actual moving backdrop.
+A glass and mineral desktop theme for KDE Plasma 6. One KWin effect draws the
+material behind translucent windows, panels, menus and popups; a matching Qt
+Quick module draws the same material on desktop widgets. Pick a material once
+and every surface follows it.
 
-## KDE Plasma
+![mineralGL desktop](docs/desktop.png)
 
-[mineralGL for KDE](kde/README.md) brings liquid glass and the mineral materials to KWin and the bundled desktop widgets. Manage the shared material in **Desktop Effects → mineralGL** or use the **mineralGL Settings** tray shortcut.
+> Screenshot placeholder: replace `docs/desktop.png` before publishing.
 
-## Live demo
+## Materials
 
-[![All eight MineralGL materials refract the same moving backdrop, rendered by the MineralGL shader](demo/preview.webp)](https://lucipurrsdad.github.io/mineralGL/demo/)
-
-**[Open the interactive demo ↗](https://lucipurrsdad.github.io/mineralGL/demo/)** · Compare all nine materials, pick one for a close-up, or move refraction to zero for a straight-line comparison. Runs in a WebGL 2 browser.
-
-| Material | What to look for |
+| Material | Look |
 | --- | --- |
-| **JadeGL — Milky Jade** | Celadon translucency, cloudy fibers, and soft scattering. |
-| **PatinaGL — Living Copper** | Warm copper under mottled blue-green verdigris. |
-| **SapphireGL — Crystalline Sapphire** | Blue crystal zoning and irregular angular inclusions. |
-| **AmberGL — Fossilized Resin** | Honey and cognac resin with suspended twigs, occasional insects, mineral chips, bubbles, and plant debris. |
-| **LabradoriteGL — Spectral Flash** | Directional blue-green flashes in dark slate. |
-| **ObsidianGL — Volcanic Glass** | A dark, low-scatter body with faint flow lines and a polished rim. |
-| **FluoriteGL — Layered Crystal** | Lavender, mint, and blue crystal strata with alternating transmission. |
-| **AgateGL — Banded Mineral** | Curved ivory and honey bands with translucent seams. |
-| **RubyGL — Crystalline Ruby** | Burgundy corundum with crimson absorption, scarlet facets, and pink-red glints. |
+| Classic glass | Blur, bevel lens and rim highlight |
+| LiquidGL | Thick liquid lens with specular light |
+| Milky OpalGL, Black OpalGL | Play-of-colour flecks over a light or dark body |
+| JadeGL | Celadon translucency and cloudy fibres |
+| PatinaGL | Copper under blue-green verdigris |
+| SapphireGL, RubyGL | Crystal zoning, facets, iridescence and inclusions |
+| AmberGL | Honey resin with twigs, insects and bubbles at two depths |
+| LabradoriteGL | Directional spectral flash in dark slate |
+| ObsidianGL | Dark volcanic glass with a polished rim |
+| FluoriteGL | Lavender, mint and blue strata |
+| AgateGL | Curved ivory and honey bands |
+| SlimeGL (animated) | Swirling ectoplasm with drips, bubbles and a pair of eyes on the dock |
+| RiptideGL (animated) | Ocean surface with waves, caustics, foam, wildlife and weather |
+| RetroGL (animated) | Eight miniature games that play themselves, with 1-bit or 2-bit palettes and CRT effects |
 
-### SapphireGL and RubyGL controls
+SlimeGL has four presets, RiptideGL five (Tropical Lagoon, Open Ocean,
+Midnight Ocean, Raging Riptide, Glassy Sea) and RetroGL four. RetroGL's games
+(space shooter, platformer, racing, dungeon crawler, pong, survivors-like, city
+builder, artillery) are simulations run at 15 steps per second, not recordings. Animated materials repaint the
+surfaces they cover at their update rate, 30 per second by default, and stop
+when animation is switched off.
 
-Grain Size (`grainSize`, 0.5–1.5) scales individual flecks without moving their centers. Grain Size Randomness (`grainSizeRandomness`, 0–1) widens the size variation around that scale using a fixed seed. Iridescence (`iridescence`, 0–1) adds color shifts as `viewAngle` changes; zero leaves the base crystal facets. Inclusions (`inclusions`, 0–1) adds two embedded layers of small chips, pinpoints, and needles. At zero their sampling is skipped. RubyGL also exposes `transparency` (0–1), which fades the material into its backdrop.
+## What is in the box
 
-### AmberGL inclusions
+- **KWin effect** (`liquidglass`, listed as *mineralGL* in Desktop Effects):
+  backdrop capture, Dual Kawase blur, rounded and squircle masks, and the
+  material shaders.
+- **Settings module**: material, blur, refraction, highlight, colour and tint,
+  per-surface calibration, and the controls of the selected material.
+- **Widget module** (`org.mineralgl`): `LiquidGlass`, `TextGlass`,
+  `WidgetColors` and friends, for widgets that refract the wallpaper, including
+  video wallpapers.
+- **Desktop widgets**: calendar, analog and digital clocks, world clocks, now
+  playing, photos, timer, weather and system load.
+- **Tray shortcut** that opens the settings module.
 
-In FabGUI, select **AmberGL** to adjust **Inclusion density**, **Inclusion size**, and **Inclusion depth**. Set density to **Off** for clear resin. The QML properties are `inclusionDensity` (0–2, default 1), `inclusionSize` (0.5–1.55, default 1), and `inclusionDepth` (0–1, default 0.72). Depth increases the separation, softness, attenuation, and parallax of the two virtual layers.
+## Requirements
 
-The inclusions are seeded in material-local pixels. Rare insects have segmented bodies and six articulated legs; more common debris includes tapered twigs, leaf fragments and fibers. Bubbles displace the actual backdrop sample and add a directionally lit rim. Neither the positions nor the silhouettes depend on time or the backdrop.
+- KDE Plasma 6 with KWin 6.6 or newer. The mineral, liquid and animated
+  materials need the KWin 6.8 Wayland colour pipeline; older versions and X11
+  draw Classic glass.
+- To build: CMake, a C++20 compiler, KDE Frameworks 6 with ECM, Qt 6 with
+  ShaderTools, KDecoration3, libepoxy, XCB/X11 development files, Python 3.
 
-## Integration
+Developed on CachyOS with Plasma 6.8 and an AMD Radeon RX 9070 XT.
 
-For Qt Quick, include `qt/MineralMaterial.qml` and `qt/mineral.frag.qsb` in the same directory or resource prefix. Bind `backdrop` to a shared, opaque texture provider (for example, `ShaderEffectSource`), `backdropOrigin` to the pane's top-left in that texture's logical coordinates, and `profile` to an enum such as `MineralMaterial.Labradorite`. Set `refraction: 0` for an unbent comparison. Hosts can supply a changing `viewAngle` to shift Labradorite's flash or show AmberGL's depth parallax as the view changes. Use `foreground` for text.
+## Install
 
-For native development, `qml6 qt/Preview.qml` opens the profile picker with Qt 6.5+ and Qt Quick Controls. Append `-- amber` (or another [profile key](web/profiles.js)) to open a specific material. In FabGUI the same profiles are available under **Appearance → Glass → Mineral**.
-
-```bash
-qsb --qsbversion 64 --glsl '300 es,150' --hlsl 50 --msl 12 \
-  -o qt/mineral.frag.qsb qt/mineral.frag
+```sh
+git clone https://github.com/LucipurrsDad/mineralGL.git
+cd mineralGL
+cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build
+sudo cmake --install build
 ```
 
-For WebGL 2 / GLES 3 or other GLSL hosts, append [`shaders/mineral.glsl`](shaders/mineral.glsl) after defining `vec3 sampleMineralBackdrop(vec2 uv)`. Bind a separate, opaque scene texture and correct y orientation in that function. Call `shadeMineral(localPx, halfPanePx, radiusPx, backdropPx, backdropSizePx, profileId, refraction, viewAngle)` in your fragment entry point. Use straight-alpha blending or premultiply the returned RGB for a premultiplied host. Use the stable IDs in [`web/profiles.js`](web/profiles.js): RubyGL is appended as ID `8`.
+Log out and back in so KWin and Plasma load the new modules, then open
+**System Settings → Desktop Effects → mineralGL**.
 
-To override AmberGL's defaults in GLSL, pass a final `vec3(density, size, depth)` argument to `shadeMineral`. The existing overload keeps the defaults.
+Plasma prefers widgets under `~/.local/share/plasma/plasmoids` to system
+copies. If you have older copies with the same package IDs, move them out of
+that directory first.
 
-To set the gemstone controls, pass the Amber settings followed by `vec4(grainSize, grainSizeRandomness, iridescence, inclusions)` and Ruby transparency. The original overloads remain available.
+## Use
 
-## Performance
+- **Glass** tab: material, blur, refraction, highlight.
+- **Color & tint** tab: gradient, tone, grain.
+- **Material detail** tab: the controls of the selected material, and presets
+  for SlimeGL, RiptideGL and RetroGL.
+- **Apply** updates KWin surfaces and every desktop widget.
 
-One 1920×1080 material draw against a precomposed texture, excluding backdrop generation and presentation. Median of 30 Chromium WebGL 2 GPU timer queries on an AMD Radeon RX 9070 XT (Mesa radeonsi / ANGLE), after eight warm-up draws for AmberGL and four for the other profiles.
+KWin can only style surfaces that are translucent. An application with an
+opaque background keeps its own look. The install does not select a global
+Qt or GTK theme.
 
-| Material | Median GPU draw |
-| --- | ---: |
-| JadeGL | 0.090 ms |
-| PatinaGL | 0.091 ms |
-| SapphireGL | 0.095 ms |
-| AmberGL (default inclusions) | 0.136 ms |
-| LabradoriteGL | 0.099 ms |
-| ObsidianGL | 0.078 ms |
-| FluoriteGL | 0.085 ms |
-| AgateGL | 0.102 ms |
+## Known limits
 
-Obsidian reads the backdrop once; the scattering profiles read it up to three times. The demo animates only the reference lines. The material has no internal frame timer.
+- With a light material such as Milky OpalGL, text drawn by panels and
+  applications keeps the colour of the active colour scheme. The effect adapts
+  the glass under the text when Adaptive Contrast is on, but it cannot recolour
+  another program's text.
+- Animated materials cost a repaint of each covered surface per update.
 
-AmberGL measured **0.093 ms** with inclusions off and **0.163 ms** with all three inclusion controls at maximum. The inclusion pass rejects empty cells and pixels outside a silhouette's bounds; bubbles reuse the existing backdrop reads.
+## Credits
 
-GPL-3.0; see [LICENSE](LICENSE).
+mineralGL stands on other people's work. Thank you to:
+
+- **Lester Cordero Murillo** for
+  [macos-tahoe-liquid-kde](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde),
+  the Plasma shell this effect and its settings module grew out of.
+- **Jack Faith (jaxparrow07)** for
+  [liquidglass-kde-widgets](https://github.com/jaxparrow07/liquidglass-kde-widgets),
+  the source of the desktop widgets. The Photos widget includes work by
+  **RoxasYTB**.
+- **taj-ny** for
+  [kwin-effects-forceblur](https://github.com/taj-ny/kwin-effects-forceblur)
+  and **4v3ngR** for
+  [kwin-effects-glass](https://github.com/4v3ngR/kwin-effects-glass), the
+  forks of the Plasma blur effect that the compositor code builds on.
+- **The KDE community** for KWin and its Blur effect. The original copyright
+  headers (Fredrik Höglund, Cédric Borgese, Philipp Knechtges, Alex Nemeth,
+  Vlad Zahorodnii and others) are kept in the source.
+- **NaughtyDuk** for [liquidGL](https://github.com/naughtyduk/liquidGL), the
+  basis of the LiquidGL material (MIT; terms are in
+  `effect/shaders/liquid-material.glsl`).
+- [FabGUI](https://github.com/LucipurrsDad/FabGUI) and
+  [opalGL](https://github.com/LucipurrsDad/opalGL), where the opal, mineral,
+  SlimeGL, RiptideGL and RetroGL shaders are developed and previewed in a browser.
+
+See [NOTICE.md](NOTICE.md) for the exact upstream revisions.
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+- Say which Plasma, KWin and Qt versions, GPU and driver you tested on, and
+  whether the session is Wayland or X11.
+- A new material appends its key to `effect/materialmodels.h`; saved settings
+  store keys, so existing entries keep their order. Shader code shared by KWin
+  and the widgets must compile as GLSL 1.40, GLSL ES 3.00 and Vulkan-style
+  GLSL 4.40.
+- The SlimeGL, RiptideGL and RetroGL shader cores and `shared/retro-games.js`
+  are shared with FabGUI. Change them there and copy the file, so both stay
+  identical.
+- Keep upstream copyright headers and add yours to files you change.
+
+## License
+
+GPL-3.0. Individual files keep their own notices; the GPL-2.0-or-later text
+for imported KWin code is in `licenses/GPL-2.0.txt`. No Apple fonts, desktop
+themes, launchers or installers are part of this project.
