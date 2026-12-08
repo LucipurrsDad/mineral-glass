@@ -384,8 +384,8 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
     auto *slime = addParameters(QStringLiteral("slime"), GlassMaterials::slimeParameters,
         {i18n("Transparency"), i18n("Refraction"), i18n("Slime motion"), i18n("Swirl strength"), i18n("Viscosity"),
          i18n("Drips"), i18n("Bubbles"), i18n("Bubble size"), i18n("Bubble size randomness"), i18n("Glow"),
-         i18n("Eye activity"), i18n("Living eyes (0 or 1)"), i18n("Cursor awareness (0 or 1)"),
-         i18n("Animate (0 or 1)"), i18n("Updates per second")});
+         i18n("Eye activity"), i18n("Living eyes"), i18n("Cursor awareness"),
+         i18n("Animate"), i18n("Updates per second")});
     addPresets(slime, QStringLiteral("slime"), GlassMaterials::slimeParameters, GlassMaterials::slimePresets);
     auto *riptide = addParameters(QStringLiteral("riptide"), GlassMaterials::riptideParameters,
         {i18n("Transparency"), i18n("Refraction"), i18n("Water depth"), i18n("Water clarity"),
@@ -393,19 +393,63 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
          i18n("Ocean motion"), i18n("Wave height"), i18n("Wave scale (px)"), i18n("Wave steepness"),
          i18n("Current speed"), i18n("Current direction (°)"), i18n("Turbulence"), i18n("Ripples"),
          i18n("Caustic intensity"), i18n("Caustic scale (px)"), i18n("Caustic motion"),
-         i18n("Wildlife (0 or 1)"), i18n("Wildlife density"), i18n("Bioluminescence (0 or 1)"),
+         i18n("Wildlife"), i18n("Wildlife density"), i18n("Bioluminescence"),
          i18n("Plankton density"), i18n("Plankton glow"), i18n("Seafoam density"), i18n("Seafoam intensity"),
-         i18n("Sunlight"), i18n("Moonlight"), i18n("Light direction (°)"), i18n("Lightning (0 or 1)"),
-         i18n("Lightning frequency"), i18n("Lightning intensity"), i18n("Animate (0 or 1)"),
+         i18n("Sunlight"), i18n("Moonlight"), i18n("Light direction (°)"), i18n("Lightning"),
+         i18n("Lightning frequency"), i18n("Lightning intensity"), i18n("Animate"),
          i18n("Updates per second")});
     addPresets(riptide, QStringLiteral("riptide"), GlassMaterials::riptideParameters, GlassMaterials::riptidePresets);
     auto *retro = addParameters(QStringLiteral("retro"), GlassMaterials::retroParameters,
-        {i18n("Game (0 shooter, 1 platformer, 2 racing, 3 dungeon, 4 pong, 5 survivors, 6 city, 7 artillery, 8 rotate)"),
-         i18n("Color depth (bits)"), i18n("Palette (0 green, 1 amber, 2 ice, 3 paper)"), i18n("Pixel size (px)"),
+        {i18n("Game"),
+         i18n("Color depth"), i18n("Palette"), i18n("Pixel size (px)"),
          i18n("Simulation speed"), i18n("Entity density"), i18n("Scanlines"), i18n("Phosphor persistence"),
-         i18n("Screen curvature"), i18n("Transparency"), i18n("Refraction"), i18n("Run the games (0 or 1)"),
+         i18n("Screen curvature"), i18n("Transparency"), i18n("Refraction"), i18n("Run the games"),
          i18n("Updates per second")});
     addPresets(retro, QStringLiteral("retro"), GlassMaterials::retroParameters, GlassMaterials::retroPresets);
+    // Switches and named choices keep their number field as the stored value
+    // (presets and saved profiles write to it) and show a proper control.
+    const auto replaceField = [this](const QString &family, const QString &key, QWidget *control) {
+        auto *number = m_shaderFields.value(family).value(key);
+        auto *rows = static_cast<QFormLayout *>(number->parentWidget()->layout());
+        int row = 0;
+        QFormLayout::ItemRole role = QFormLayout::FieldRole;
+        rows->getWidgetPosition(number, &row, &role);
+        rows->removeWidget(number);
+        number->hide();
+        control->setParent(number->parentWidget());
+        control->setObjectName(number->objectName() + QStringLiteral("_control"));
+        rows->setWidget(row, QFormLayout::FieldRole, control);
+        return number;
+    };
+    const auto asSwitch = [&](const QString &family, const QString &key) {
+        auto *box = new QCheckBox;
+        auto *number = replaceField(family, key, box);
+        box->setChecked(number->value() >= .5);
+        connect(box, &QCheckBox::toggled, number, [number](bool on) { number->setValue(on ? 1 : 0); });
+        connect(number, &QDoubleSpinBox::valueChanged, box, [box](double value) {
+            const QSignalBlocker blocker(box);
+            box->setChecked(value >= .5);
+        });
+    };
+    const auto asChoice = [&](const QString &family, const QString &key, const QStringList &names, int first) {
+        auto *choice = new QComboBox;
+        choice->addItems(names);
+        auto *number = replaceField(family, key, choice);
+        choice->setCurrentIndex(qRound(number->value()) - first);
+        connect(choice, &QComboBox::currentIndexChanged, number, [number, first](int index) { number->setValue(index + first); });
+        connect(number, &QDoubleSpinBox::valueChanged, choice, [choice, first](double value) {
+            const QSignalBlocker blocker(choice);
+            choice->setCurrentIndex(qRound(value) - first);
+        });
+    };
+    for (const auto *key : {"eyes", "cursor", "animated"}) asSwitch(QStringLiteral("slime"), QLatin1String(key));
+    for (const auto *key : {"wildlife", "bioluminescence", "lightning", "animated"}) asSwitch(QStringLiteral("riptide"), QLatin1String(key));
+    asSwitch(QStringLiteral("retro"), QStringLiteral("animated"));
+    asChoice(QStringLiteral("retro"), QStringLiteral("genre"), {i18n("Space shooter"), i18n("Platformer"), i18n("Racing"),
+        i18n("Dungeon crawler"), i18n("Pong"), i18n("Survivors-like"), i18n("City builder"), i18n("Artillery"),
+        i18n("Rotate through all")}, 0);
+    asChoice(QStringLiteral("retro"), QStringLiteral("depth"), {i18n("1-bit monochrome"), i18n("2-bit, four tones")}, 1);
+    asChoice(QStringLiteral("retro"), QStringLiteral("palette"), {i18n("Handheld green"), i18n("Amber terminal"), i18n("Ice"), i18n("Paper white")}, 0);
     m_fleckGroup = new QWidget(group);
     auto *fleckRows = new QFormLayout(m_fleckGroup);
     fleckRows->setContentsMargins(0, 0, 0, 0);
