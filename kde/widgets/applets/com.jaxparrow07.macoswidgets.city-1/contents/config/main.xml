@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+
+    <group name="General">
+        <entry name="cornerRadius" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="roundnessX10" type="Int">
+            <default>75</default>
+        </entry>
+        <entry name="realtimeRefraction" type="Bool">
+            <default>true</default>
+        </entry>
+        <!-- World-clock cities: each item is "IANA/Zone|Label" (empty zone = local). -->
+        <entry name="clocks" type="String">
+            <default>America/Los_Angeles|,Europe/London|,Asia/Tokyo|,Australia/Sydney|</default>
+        </entry>
+    </group>
+</kcfg>

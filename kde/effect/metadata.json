@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "mineralGL contributors"
+            }
+        ],
+        "Category": "Appearance",
+        "Description": "Shared liquid glass for translucent surfaces and mineralGL widgets.",
+        "EnabledByDefault": false,
+        "License": "GPL-3.0",
+        "Name": "mineralGL"
+    },
+    "X-KDE-ConfigModule": "kwin_liquidglass_config"
+}

@@ -1,0 +1,16 @@
+{
+    "KPlugin": {
+        "Id": "org.mineralgl.settings",
+        "Name": "mineralGL Settings",
+        "Description": "Open the mineralGL desktop effect settings",
+        "Icon": "preferences-desktop-effects",
+        "Category": "Utilities",
+        "EnabledByDefault": true,
+        "License": "GPL-3.0-or-later",
+        "Version": "0.1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "SystemServices"
+}

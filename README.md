@@ -2,6 +2,10 @@
 
 Nine GPU-rendered minerals. Each shares a refraction pass but has its own substrate, grain or banding, wavelength-dependent absorption, and polished-edge response. The reference lines are sampled from an actual moving backdrop.
 
+## KDE Plasma
+
+[mineralGL for KDE](kde/README.md) brings liquid glass and the mineral materials to KWin and the bundled desktop widgets. Manage the shared material in **Desktop Effects → mineralGL** or use the **mineralGL Settings** tray shortcut.
+
 ## Live demo
 
 [![All eight MineralGL materials refract the same moving backdrop, rendered by the MineralGL shader](demo/preview.webp)](https://lucipurrsdad.github.io/mineralGL/demo/)

@@ -2,11 +2,27 @@
 
 ## Current build stage
 
+The standalone KDE build now includes RubyGL under **mineralGL Settings →
+Glass → Material**. It was rebuilt and installed under `/usr` without
+publishing the local `kde/` source or changing `kwinrc`. The installed settings
+module contains RubyGL; the current KWin process retained its previous binary
+after a normal effect reload, so a fresh Plasma login is needed before applying
+the new material.
+
+The standalone native settings module preserved a legacy Sapphire selection and
+saved/reopened all five RubyGL controls. An isolated KWin 6.8.3 Wayland run
+rendered RubyGL on the RX 9070 XT. The staged upgrade contains the same tray
+applet ID and the matching shared widget renderer.
+
 RubyGL is profile `8` in the shared shader, WebGL demo, and Qt Quick package.
 SapphireGL and RubyGL expose independent grain size, size randomness,
 view-dependent iridescence, and embedded inclusions. RubyGL adds transparency.
 WebGL pixels were verified at default and extreme settings on the RX 9070 XT
 through FabGUI; the Qt shader pack was rebuilt.
+
+The standalone KDE build is installed under `/usr`. The effect, settings
+module, widget renderer and applets were rebuilt against KWin 6.8.3 on CachyOS.
+The desktop session needs a sign-out and sign-in to load the new modules.
 
 Eight mineral profiles are implemented in one shader for Qt Quick and GLSL hosts.
 AmberGL now uses seeded fossil inclusions and two virtual depth layers.
@@ -14,6 +30,32 @@ The WebGL demo compares all eight profiles in one interactive page.
 
 ## What was done
 
+- Corrected the install instructions to use absolute checkout and build paths.
+  Installed the build with administrator authentication, verified the effect's
+  build ID against the installed module, checked all manifest files and confirmed
+  Plasma can discover the `org.mineralgl.settings` tray applet.
+- Archived the previous system installation files in
+  `/var/tmp/mineralgl-system.aYklGO` and moved the five older user-local widget
+  copies to `~/.local/state/mineralGL/widget-backup.ONmAis` so Plasma can use the
+  new system packages. Existing Plasma settings and applet IDs are preserved.
+- Added the native **mineralGL** Desktop Effects entry and the
+  **mineralGL Settings** tray shortcut. A private Plasma session discovered and
+  enabled the shortcut through the system tray. The KCM loaded via `kcmshell6`;
+  its Apply/reopen probe persisted highlight width 9% and intensity 0.65.
+- Moved the desktop build into `kde/` with compositor, settings, shared widget
+  renderer and 16 applets. The package keeps upstream attribution, installs
+  no desktop theme or edition installer, and preserves existing applet IDs
+  and material settings.
+- KWin and Qt Quick share the proportional rim, blur settings and optical
+  finish. Qt Quick reads the same profile for gradient, grain, tint,
+  refraction, color and coverage. All applets loaded in private Plasma.
+  Live profile changes rendered in the widget probe. Highlight A/B captures
+  changed 93,808 pixels inside the native Plasma launcher and 18,196 pixels
+  inside a translucent GTK 4 popup.
+- Local evidence: [widget off](build/widget-check/widget-off.png) /
+  [on](build/widget-check/widget-on.png), [Plasma launcher off](build/menu-check/plasma-menu-off.png) /
+  [on](build/menu-check/plasma-menu-on.png), [GTK popup off](build/menu-check/gtk-menu-off.png) /
+  [on](build/menu-check/gtk-menu-on.png).
 - Replaced AmberGL's specks with twigs, rare segmented insects, angular chips,
   refractive bubbles, leaves, and fibers. Added density (including Off), size,
   and depth controls to its Qt component and the FabGUI Glass pane. Adjusted
@@ -38,4 +80,6 @@ The WebGL demo compares all eight profiles in one interactive page.
 
 ## Next steps
 
+- After signing back in, verify the installed effect renders in the live KWin
+  session and enable the settings shortcut in the System Tray if desired.
 - Check performance and appearance on additional GPUs and Qt rendering backends.
