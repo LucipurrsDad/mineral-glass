@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Portable core shared with FabGUI (static/mineralGL/slime.glsl). Keep the two copies identical below this header.
 // SlimeGL — Living Ectoplasm. Local coordinates use logical pixels with +Y
 // downward. No textures, frame state, or renderer-specific uniforms in the

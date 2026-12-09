@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Portable core shared with FabGUI (static/mineralGL/retro.glsl). Keep the two copies identical below this header.
 // RetroGL — An Arcade Inside. Pixel grid, palette and CRT pass for the frame
 // produced by retro-games.js. Local coordinates are logical pixels, +Y down.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Portable core shared with FabGUI (static/mineralGL/riptide.glsl). Keep the two copies identical below this header.
 // RiptideGL — Living Ocean. All coordinates are logical panel pixels, +Y down.
 // The host supplies wave, caustic and current phases and composites the lens.

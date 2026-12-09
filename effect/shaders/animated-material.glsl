@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Host for the animated materials (SlimeGL, RiptideGL). The cores return a
 // surface colour, a refraction offset in logical pixels and an opacity; the
 // single backdrop read and the blend happen here.

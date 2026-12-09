@@ -5,7 +5,7 @@ mineralGL/
 ├── README.md                Materials, install and update, credits, contributing
 ├── NOTICE.md                Upstream sources and revisions
 ├── LICENSE                  GNU GPL v3
-├── licenses/                License text for the imported KWin code
+├── licenses/                GPL-2.0 for imported KWin code, AGPL-3.0 for mineralGL's own files
 ├── SESSION.md               Development and validation notes
 ├── FILETREE.md              This file
 ├── install.sh               Installer and updater (curl one-liner, daily timer)

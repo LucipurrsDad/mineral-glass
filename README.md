@@ -177,6 +177,19 @@ Issues and pull requests are welcome.
 
 ## License
 
-GPL-3.0. Individual files keep their own notices; the GPL-2.0-or-later text
-for imported KWin code is in `licenses/GPL-2.0.txt`. No Apple fonts, desktop
+The project as a whole is GPL-3.0: the effect, settings module and widgets are
+built on GPL code from KDE and the projects credited above, and stay under it.
+
+The parts written for mineralGL alone are AGPL-3.0-or-later, as marked in
+their headers: the SlimeGL, RiptideGL and RetroGL shader cores and their host
+(`effect/shaders/slime.glsl`, `riptide.glsl`, `retro.glsl`,
+`animated-material.glsl`), `effect/materialclock.h`, the RetroGL games and
+runner under `shared/`, `install.sh` and the files under `demo/`. GPL-3 and
+AGPL-3 are written to be combined; a build that includes these files carries
+the AGPL's extra condition, that a modified version offered over a network
+must offer its source. For a desktop effect that changes nothing in practice.
+
+License texts: [LICENSE](LICENSE) (GPL-3.0), `licenses/AGPL-3.0.txt`, and
+`licenses/GPL-2.0.txt` for imported KWin code under GPL-2.0-or-later. The
+LiquidGL material carries NaughtyDuk's MIT notice. No Apple fonts, desktop
 themes, launchers or installers are part of this project.
