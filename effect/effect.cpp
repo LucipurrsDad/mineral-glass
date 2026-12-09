@@ -577,6 +577,8 @@ void BlurEffect::reconfigure(ReconfigureFlags)
 {
     BlurConfig::self()->read();
     m_blurDecorations = BlurConfig::blurDecorations();
+    const int backdropRate = BlurConfig::backdropRefreshRate();
+    m_backdropInterval = backdropRate > 0 ? std::max(1, qRound(1000.0 / backdropRate)) : 0;
 
     // Window-class filter (whitelist vs blacklist) — the parser below handles
     // the ``$blank`` escape used by the KCM to represent empty entries.
@@ -1981,6 +1983,8 @@ void BlurEffect::blur(
         || renderInfo.textures[0]->internalFormat() != textureFormat) {
         renderInfo.framebuffers.clear();
         renderInfo.textures.clear();
+        renderInfo.captureTimer.invalidate();
+        renderInfo.pendingBackdrop = Region();
 
         glClearColor(0, 0, 0, 0);
         for (size_t i = 0; i <= iterationCount; ++i) {
@@ -2017,20 +2021,60 @@ void BlurEffect::blur(
     // A wobbly mesh can sample any point in its full deformed bounds even
     // when KWin only asks us to repaint the newly exposed strip. Capture the
     // complete surface, then clip the generated triangles to deviceRegion.
+    // Backdrop refresh limit (BackdropRefreshRate). Between refreshes the
+    // glass is redrawn from the capture and blur it already holds, so a
+    // backdrop that changes every frame (a video wallpaper) costs one capture
+    // and one Kawase chain per interval instead of per frame. A surface that
+    // moved, resized or wobbles always refreshes at once.
+    const bool refreshBackdrop = m_backdropInterval <= 0 || wobblySurface || !renderInfo.captureTimer.isValid()
+        || renderInfo.captureRect != scaledBackgroundRect || renderInfo.captureTimer.elapsed() >= m_backdropInterval;
 #if defined(GLASS_X11)
     // X11 captures the full background regardless of damage fragmentation.
-    if (wobblySurface || deviceRegion.intersects(deviceBackgroundRect)) {
+    if (refreshBackdrop && (wobblySurface || deviceRegion.intersects(deviceBackgroundRect))) {
         renderInfo.framebuffers[0]->blitFromRenderTarget(renderTarget, viewport,
             backgroundRect, QRect(QPoint(0, 0), scaledBackgroundRect.size()));
     }
+    const Region skippedBackdrop = refreshBackdrop ? Region() : Region(Rect(backgroundRect));
 #else
     const Region dirtyRegion = wobblySurface ? Region(Rect(backgroundRect))
                                              : viewport.mapFromDeviceCoordinatesContained(deviceRegion) & backgroundRect;
-    for (const Rect& dirtyRect : dirtyRegion.rects()) {
-        const QRect deviceDirtyRect = agSnapToPixelGrid(scaledRect(QRectF(dirtyRect), viewport.scale()));
-        renderInfo.framebuffers[0]->blitFromRenderTarget(renderTarget, viewport, dirtyRect, deviceDirtyRect.translated(-scaledBackgroundRect.topLeft()));
+    if (refreshBackdrop) {
+        for (const Rect& dirtyRect : dirtyRegion.rects()) {
+            const QRect deviceDirtyRect = agSnapToPixelGrid(scaledRect(QRectF(dirtyRect), viewport.scale()));
+            renderInfo.framebuffers[0]->blitFromRenderTarget(renderTarget, viewport, dirtyRect, deviceDirtyRect.translated(-scaledBackgroundRect.topLeft()));
+        }
     }
+    const Region skippedBackdrop = refreshBackdrop ? Region() : dirtyRegion;
 #endif
+    if (refreshBackdrop) {
+        // Only this frame's paint region holds fresh pixels below the glass;
+        // anything skipped earlier and not repainted now stays pending.
+        renderInfo.pendingBackdrop = renderInfo.pendingBackdrop - skippedBackdrop
+#if !defined(GLASS_X11)
+            - dirtyRegion
+#else
+            - Region(Rect(backgroundRect))
+#endif
+            ;
+        renderInfo.captureTimer.start();
+        renderInfo.captureRect = scaledBackgroundRect;
+    } else {
+        renderInfo.pendingBackdrop = renderInfo.pendingBackdrop | skippedBackdrop;
+    }
+    if (m_backdropInterval > 0 && !renderInfo.pendingBackdrop.isEmpty() && !blurInfo.backdropScheduled) {
+        // One trailing repaint reads what was skipped, so a backdrop that
+        // stops changing still ends on its final picture.
+        blurInfo.backdropScheduled = true;
+        const qint64 wait = std::clamp<qint64>(m_backdropInterval - renderInfo.captureTimer.elapsed(), 1, m_backdropInterval);
+        QTimer::singleShot(std::chrono::milliseconds(wait), Qt::PreciseTimer, this, [this, w] {
+            const auto found = m_windows.find(w);
+            if (found == m_windows.end()) return;
+            found->second.backdropScheduled = false;
+            for (const auto &[view, render] : found->second.render) {
+                for (const Rect &rect : render.pendingBackdrop.rects()) effects->addRepaint(rect);
+            }
+        });
+    }
 
     // 5. Upload vertex geometry
     // First 6 vertices are the offscreen quad reused by every Kawase pass.
@@ -2131,7 +2175,8 @@ void BlurEffect::blur(
     // 6. Dual Kawase loop
     // At zero offset the final onscreen pass reads from framebuffers[0] (the
     // unblurred original) directly, so the Kawase chain is wasted GPU work.
-    if (blurOffset > 0.0f) {
+    // Between backdrop refreshes the previous blur result is reused as is.
+    if (blurOffset > 0.0f && refreshBackdrop) {
         // Intermediate passes replace their target; inherited blending
         // would accumulate stale translucent pixels on subsequent frames.
         glDisable(GL_BLEND);
@@ -2355,7 +2400,7 @@ void BlurEffect::blur(
 
     // Balance the final downsample push from the Kawase loop above. Skipped
     // alongside it when offset=0 so the framebuffer stack stays balanced.
-    if (blurOffset > 0.0f) {
+    if (blurOffset > 0.0f && refreshBackdrop) {
         GLFramebuffer::popFramebuffer();
     }
 

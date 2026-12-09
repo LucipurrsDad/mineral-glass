@@ -2,6 +2,33 @@
 
 ## Current build stage
 
+**2026-12-09: Backdrop refresh limit (built, not installed).** New setting
+`BackdropRefreshRate` (Settings > Glass > Surface > "Backdrop refresh", 0 =
+every frame, otherwise frames per second). Between refreshes a glass surface
+is redrawn from the backdrop capture and blur it already holds, so a backdrop
+that changes every frame (a 4K 60 fps video wallpaper) costs one capture and
+one Kawase chain per interval instead of per frame. A surface that moved,
+resized or wobbles refreshes at once; damage that arrives between refreshes is
+remembered and read by one trailing repaint, so a backdrop that stops changing
+ends on its final picture.
+- Why: on the user's desktop the video wallpaper under glass measured 65 W /
+  38% GPU busy, 56 W with the video paused, 44 W with the effect unloaded
+  (RX 9070 XT, 4K at 120 Hz, 7 s averages). KWin's GPU time is not readable
+  by system monitors, so the load shows under no process.
+- Files: `effect/glass.kcfg`, `effect/kcm/config.ui`, `effect/effect.h`
+  (`BlurRenderData::captureTimer/captureRect/pendingBackdrop`,
+  `BlurEffectData::backdropScheduled`, `m_backdropInterval`), `effect/effect.cpp`
+  (step 4 of `blur()` and the Kawase gate).
+- Checked: builds against KWin 6.8.4; private `kwin_wayland --virtual` session
+  with an animated window under a translucent one stays up at 30 fps and at
+  every-frame, including a live `reconfigureEffect`. Build and test script:
+  `/mnt/3cf44198-70dd-40b7-9bf2-47ee244f4c4f/AgentScratch/runs/2026-12-09-mineralgl-build`
+  (`smoke.py`).
+- Not yet measured in the real session (needs installing to /usr), and the
+  X11 branch is compiled only on X11 builds. Uncommitted.
+- Next: install, set e.g. 30 fps, measure GPU power with the video playing
+  (`AgentScratch/helpers/gpuwho.py`), check how the lower backdrop rate looks.
+
 Shown to users as **Mineral Glass** (effect name, settings shortcut, installer
 messages, README). Identifiers, paths and the repository URL still say
 mineralGL/liquidglass so saved settings and installs keep working. Black OpalGL

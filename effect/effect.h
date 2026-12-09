@@ -69,6 +69,12 @@ struct BlurRenderData
 {
     std::vector<std::unique_ptr<GLTexture>> textures;
     std::vector<std::unique_ptr<GLFramebuffer>> framebuffers;
+
+    /** Backdrop refresh limit: when the capture was last refreshed, where it
+     *  sat, and the damage that arrived in between and still has to be read. */
+    QElapsedTimer captureTimer;
+    QRect captureRect;
+    Region pendingBackdrop;
 };
 
 /**
@@ -97,6 +103,7 @@ struct BlurEffectData
     bool contrastScheduled = false;
     QColor contrastColor;
     bool animationScheduled = false; ///< One pending repaint for an animated material.
+    bool backdropScheduled = false; ///< One pending repaint for a deferred backdrop refresh.
     QByteArray contrastGrid;
     QRect sampleBounds;
     QRect contrastBounds;
@@ -440,6 +447,7 @@ private:
     QStringList m_windowClasses; ///< Window-class list for the blur-match filter.
     bool m_whitelist; ///< True: only blur listed classes. False: blur everything except listed.
     bool m_blurDecorations; ///< Apply blur under the server-side decoration too.
+    int m_backdropInterval = 0; ///< Minimum ms between backdrop refreshes; 0 follows every frame.
 
     // Per-window state + signal bookkeeping
 
