@@ -7,6 +7,7 @@ import { minerals } from "./mineralGL/profiles.js";
 import { slimeEyePose } from "./mineralGL/slime-eyes.js";
 import { riptideRanges, riptideChecks } from "./mineralGL/riptide-settings.js";
 import { retroRanges } from "./mineralGL/retro-settings.js";
+import { jadeRanges, patinaRanges } from "./mineralGL/mineral-detail-settings.js";
 import { createArcade } from "./mineralGL/retro-games.js";
 
 const WIDTH = 1200, HEIGHT = 760;
@@ -28,7 +29,7 @@ const base = {
   slimeTransparency: .30, slimeRefraction: .2, slimeMotion: .65, slimeSwirl: .63, slimeViscosity: .69, slimeDrips: .55,
   slimeBubbles: .62, slimeBubbleSize: 1, slimeBubbleRandomness: .74, slimeGlow: .57, slimeEyeActivity: .7,
   ...initial(riptideRanges), ...riptideChecks, oceanRefraction: .25,
-  ...initial(retroRanges), retroRefraction: 0,
+  ...initial(retroRanges), retroRefraction: 0, ...initial(jadeRanges), ...initial(patinaRanges),
   dim: 0, bloom: 0, particles: 0, aurora: 0, grain: 0, vignette: 0,
 };
 

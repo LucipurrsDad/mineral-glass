@@ -216,6 +216,232 @@ AmberInclusion amberLayer(vec2 local, float pixelWidth, float viewAngle, vec3 se
   return result;
 }
 
+// --- JadeGL and PatinaGL detail -------------------------------------------
+// Keep this block in sync with FabGUI (static/mineralGL/mineral.glsl).
+// Five vectors of settings, all in 0..1 unless noted. Hosts that do not pass
+// them get mineralDetailDefaults().
+//   JadeGL    a: green hue, milk tone, inclusion tone, white coverage
+//             b: inclusion density, inclusion size, inclusion complexity, boundary sharpness
+//             c: vein intensity, internal depth, translucency, light scattering
+//             d: material opacity, refraction (0..2), frost in px (0..12), unused
+//             e: green saturation (0..2), surface polish, unused, unused
+//   PatinaGL  a: patina coverage, copper hue, patina hue, pale deposits
+//             b: grain intensity, grain scale in px (1..8), pattern size in px (40..260), boundary sharpness
+//             c: boundary complexity, surface relief, copper reflectivity, patina roughness
+//             d: material opacity, refraction (0..2), frost in px (0..12), unused
+//             e: unused
+struct MineralDetail {
+  vec4 a;
+  vec4 b;
+  vec4 c;
+  vec4 d;
+  vec4 e;
+};
+
+struct MineralBody {
+  vec3 body;     // display-space substrate colour
+  vec3 sheen;    // reflecting interface
+  float fill;    // how much of the pixel is substrate rather than backdrop
+  float scatter; // diffusion of the transmitted backdrop
+  float light;   // relief shading multiplier around 1
+  float gloss;   // extra specular, added in linear light
+};
+
+MineralDetail mineralDetailDefaults(int profile) {
+  if (profile == PATINA) {
+    return MineralDetail(vec4(.58, .5, .5, .45), vec4(.55, 2.6, 120., .72),
+      vec4(.7, .55, .6, .7), vec4(.9, 1., 0., 0.), vec4(0.));
+  }
+  return MineralDetail(vec4(.5, .5, .5, .42), vec4(.5, .5, .6, .62),
+    vec4(.5, .6, .55, .5), vec4(.88, 1., 0., 0.), vec4(1., .6, 0., 0.));
+}
+
+// Four octaves of value noise, each rotated so the lattice never lines up.
+float mineralFbm(vec2 p) {
+  float sum = 0., weight = .5;
+  for (int octave = 0; octave < 4; octave++) {
+    sum += weight * mineralGrain(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + vec2(17.3, 5.1);
+    weight *= .5;
+  }
+  return sum / .9375;
+}
+
+// Thin bright ridges where a noise field crosses its midpoint: veins, cracks.
+float mineralRidge(vec2 p) {
+  return 1. - abs(2. * mineralFbm(p) - 1.);
+}
+
+// Scattered round particles: one candidate per cell, with a random radius.
+float mineralSpecks(vec2 p, float amount, float softness) {
+  vec2 cell = floor(p);
+  vec2 f = fract(p);
+  float present = step(1. - amount, mineralHash(cell + 3.7));
+  vec2 centre = .25 + .5 * vec2(mineralHash(cell + 11.3), mineralHash(cell + 29.1));
+  float radius = .10 + .22 * mineralHash(cell + 41.9);
+  return present * (1. - smoothstep(radius - softness, radius + softness, length(f - centre)));
+}
+
+// High-frequency grain that fades out before it can alias: two octaves at a
+// chosen pixel size, attenuated as that size approaches the pixel footprint.
+float mineralFineGrain(vec2 local, float size, float pixelWidth) {
+  float visible = smoothstep(1.2, 2.6, size / max(pixelWidth, .0001));
+  float grain = .62 * mineralGrain(local / size + 91.7) + .38 * mineralGrain(local / (size * .47) + 13.1);
+  return (grain - .5) * visible;
+}
+
+MineralBody patinaBody(vec2 local, float pixelWidth, float seed, MineralDetail s) {
+  float coverage = clamp(s.a.x, 0., 1.);
+  float sharp = clamp(s.b.w, 0., 1.);
+  float complexity = clamp(s.c.x, 0., 1.);
+  vec2 p = local / clamp(s.b.z, 40., 260.) + vec2(seed * 1.37, seed * .71);
+
+  // Oxidation field: warped fbm for the big interconnected regions, ridges
+  // for branching fingers, a finer octave for eroded edges.
+  vec2 warp = vec2(mineralFbm(p * 1.3 + 4.1), mineralFbm(p * 1.3 + vec2(31.7, 12.9))) - .5;
+  vec2 q = p + warp * (.35 + 1.1 * complexity);
+  float broad = mineralFbm(q);
+  float branches = mineralRidge(q * 2.3 + 7.7);
+  float erosion = mineralFbm(q * 6.1 + 2.9);
+  float field = broad + complexity * (.20 * (branches - .62) + .16 * (erosion - .5));
+  float threshold = mix(.84, .22, coverage);
+  float width = mix(.20, .012, sharp);
+  float oxide = smoothstep(threshold - width, threshold + width, field);
+  // Small isolated deposits on bare metal and small islands of copper in the patina.
+  // Irregular blots rather than discs: a fine noise field cut near its peaks,
+  // more common close to the main boundary than far from it.
+  float near = 1. - smoothstep(0., .30, abs(field - threshold));
+  float blots = mineralFbm(q * 9.5 + 5.);
+  float cut = mix(.80, .66, complexity) - .10 * near;
+  float island = smoothstep(cut, cut + .02 + .10 * (1. - sharp), blots);
+  oxide = max(oxide, island * coverage);
+  float pits = mineralFbm(q * 8.3 + 37.);
+  float bare = smoothstep(cut + .03, cut + .05 + .10 * (1. - sharp), pits);
+  oxide *= 1. - bare * (1. - .55 * coverage);
+  float thickness = smoothstep(threshold, threshold + .30, field) * oxide;
+  float edgeBand = 4. * oxide * (1. - oxide);
+
+  // Exposed copper: reddish-brown to bright salmon, brushed scratches, and a
+  // dark tarnish halo where oxidation is starting.
+  float tone = mineralFbm(p * 3.7 + 19.);
+  float hue = clamp(s.a.y, 0., 1.);
+  vec3 copperDark = mix(vec3(.36, .13, .075), vec3(.34, .19, .09), hue);
+  vec3 copperBright = mix(vec3(.80, .36, .23), vec3(.84, .50, .22), hue);
+  vec3 copper = mix(copperDark, copperBright, smoothstep(.2, .85, tone));
+  float scratch = mineralGrain(vec2(dot(local, vec2(.94, .34)) / 1.7, dot(local, vec2(-.34, .94)) / 46.) + seed);
+  float scratches = smoothstep(.86, .97, scratch) * smoothstep(1.2, 2.4, 1.7 / max(pixelWidth, .0001))
+    * smoothstep(.35, .7, mineralGrain(p * 5.1 + 61.));
+  copper = mix(copper, copperBright * 1.08, scratches * .28);
+  float tarnish = smoothstep(threshold - .22, threshold, field) * (1. - oxide);
+  copper = mix(copper, vec3(.16, .085, .06), tarnish * .62);
+
+  // Verdigris: teal body, turquoise where it is thick, pale chalky deposits,
+  // dark crevices, and mineral grain.
+  float patinaHue = clamp(s.a.z, 0., 1.);
+  vec3 teal = mix(vec3(.12, .46, .34), vec3(.09, .42, .50), patinaHue);
+  vec3 turquoise = mix(vec3(.42, .86, .64), vec3(.34, .84, .86), patinaHue);
+  float mottle = mineralFbm(q * 4.3 + 53.);
+  vec3 verdigris = mix(teal, turquoise, smoothstep(.25, .8, .55 * mottle + .45 * thickness));
+  float pale = smoothstep(.50, .70, mineralFbm(q * 7.9 + 71.)) * clamp(s.a.w, 0., 1.);
+  verdigris = mix(verdigris, vec3(.86, .97, .90), pale * (.45 + .5 * thickness));
+  float crevice = smoothstep(.55, .9, mineralRidge(q * 5.3 + 23.)) * thickness;
+  verdigris *= 1. - .42 * crevice;
+  float grain = mineralFineGrain(local, clamp(s.b.y, 1., 8.), pixelWidth);
+  verdigris *= 1. + 1.25 * clamp(s.b.x, 0., 1.) * grain;
+  copper *= 1. + .28 * clamp(s.b.x, 0., 1.) * grain;
+
+  vec3 body = mix(copper, verdigris, oxide);
+  body *= 1. - .30 * edgeBand * (1. - thickness);
+
+  // Relief: the deposit stands proud of the metal. Light it from the top left
+  // using the slope of the oxidation height.
+  float height = oxide * (.6 + .4 * thickness) + .18 * grain * oxide;
+  vec2 slope = vec2(dFdx(height), dFdy(height)) / max(pixelWidth, .0001);
+  float light = 1. + clamp(s.c.y, 0., 1.) * clamp(dot(slope, vec2(.54, .84)) * 2.6, -.45, .55);
+
+  float reflect = clamp(s.c.z, 0., 1.);
+  float rough = clamp(s.c.w, 0., 1.);
+  vec3 sheen = mix(vec3(1., .52, .30) * (.35 + 1.1 * reflect), vec3(.45, .82, .70) * (1. - .85 * rough), oxide);
+  // A soft metallic glow on bare copper, broken up by the scratches.
+  float gloss = (1. - oxide) * reflect * (.030 + .075 * scratches + .04 * smoothstep(.55, .9, tone));
+  return MineralBody(body, sheen, mix(.90, .84, oxide), mix(.10, .30, oxide), light, gloss);
+}
+
+MineralBody jadeBody(vec2 local, float pixelWidth, float seed, vec2 parallax, MineralDetail s) {
+  float sharp = clamp(s.b.w, 0., 1.);
+  float complexity = clamp(s.b.z, 0., 1.);
+  float depth = clamp(s.c.y, 0., 1.);
+  vec2 p = local / 120. + vec2(seed * .93, seed * 1.61);
+  vec2 warp = vec2(mineralFbm(p * 1.1 + 9.3), mineralFbm(p * 1.1 + vec2(27.1, 3.3))) - .5;
+  vec2 q = p + warp * (.5 + .7 * complexity);
+
+  // Green body: mint where thin, emerald, then forest where the stone is dense.
+  float density = mineralFbm(q * .9 + 3.);
+  float hue = clamp(s.a.x, 0., 1.);
+  vec3 mint = mix(vec3(.74, .92, .70), vec3(.68, .92, .80), hue);
+  vec3 emerald = mix(vec3(.30, .68, .30), vec3(.16, .64, .44), hue);
+  vec3 forest = mix(vec3(.11, .40, .15), vec3(.05, .36, .25), hue);
+  vec3 green = mix(mint, emerald, smoothstep(.30, .56, density));
+  green = mix(green, forest, smoothstep(.56, .80, density));
+
+  // Milky regions: a crisp core with a soft diffused halo, so the boundary is
+  // defined in places and melts into the green in others.
+  float milkField = mineralFbm(q * 1.5 + vec2(41., 17.)) + .10 * (mineralFbm(q * 5.5 + 7.) - .5);
+  float milkAt = mix(.80, .30, clamp(s.a.w, 0., 1.));
+  float core = smoothstep(milkAt, milkAt + mix(.16, .012, sharp), milkField);
+  float halo = smoothstep(milkAt - .20, milkAt + .06, milkField);
+  float milk = max(core, .42 * halo);
+  vec3 milkColour = mix(vec3(.95, .96, .88), vec3(.90, .97, .93), clamp(s.a.y, 0., 1.));
+  milkColour *= 1. - .07 * (mineralFbm(q * 6.3 + 59.) - .5) * 2.;
+
+  // Veins: pale threads through the green, branching along ridges.
+  float veinField = mineralRidge(q * 2.1 + vec2(13., 67.));
+  float veinWidth = mix(.05, .012, sharp);
+  float veins = smoothstep(1. - veinWidth * 2.2, 1. - veinWidth * .4, veinField)
+    * smoothstep(.3, .6, mineralFbm(q * .8 + 23.)) * clamp(s.c.x, 0., 1.);
+
+  // Inclusions at two depths. The far layer is larger, softer and shifted by
+  // the view, which is what makes them read as inside the stone.
+  float amount = clamp(s.b.x, 0., 1.);
+  float size = mix(1.7, .65, clamp(s.b.y, 0., 1.));
+  float soft = mix(.10, .02, sharp);
+  vec2 nearP = q * size;
+  vec2 farP = (q + parallax * (.05 + .22 * depth)) * size * .72 + 31.;
+  float clusterAt = mix(.80, .50, amount);
+  float nearCluster = smoothstep(clusterAt, clusterAt + soft + .03, mineralFbm(nearP * 1.9 + 5.));
+  float farCluster = smoothstep(clusterAt - .02, clusterAt + .14 + soft, mineralFbm(farP * 1.9 + 77.));
+  float branching = smoothstep(.90, .97, mineralRidge(nearP * 3.1 + 19.)) * complexity
+    * smoothstep(clusterAt - .25, clusterAt, mineralFbm(nearP * 1.9 + 5.));
+  float specks = mineralSpecks(nearP * 9. + 3., (.05 + .25 * amount) * (.4 + .6 * complexity), soft * 1.5 + .03);
+  float farSpecks = mineralSpecks(farP * 6. + 47., .04 + .2 * amount, .14);
+  float mottled = smoothstep(.55, .75, mineralFbm(nearP * 7.3 + 91.)) * complexity * .35;
+  float nearInk = clamp(nearCluster + branching + specks + mottled * nearCluster, 0., 1.);
+  float farInk = clamp(farCluster + farSpecks, 0., 1.) * (.35 + .4 * depth);
+  float ink = clamp(nearInk + farInk * (1. - nearInk), 0., 1.) * (1. - .85 * core);
+  vec3 inkColour = mix(vec3(.10, .34, .10), vec3(.05, .30, .20), clamp(s.a.z, 0., 1.));
+  // Clusters are denser at their heart and thin toward the edge.
+  inkColour *= 1. - .28 * smoothstep(.2, .8, mineralFbm(nearP * 4.7 + 9.));
+
+  vec3 body = mix(green, milkColour, milk);
+  body = mix(body, mix(milkColour, mint, .35), veins * (1. - core) * .8);
+  body = mix(body, inkColour, ink);
+  float speckle = mineralFineGrain(local, 2.2, pixelWidth);
+  body *= 1. + .10 * speckle * (1. - milk);
+  float grey = dot(body, vec3(.2126, .7152, .0722));
+  body = clamp(mix(vec3(grey), body, clamp(s.e.x, 0., 2.)), 0., 1.);
+
+  // Milk and inclusions are dense; clear green lets the backdrop through.
+  float translucency = clamp(s.c.z, 0., 1.);
+  float fill = mix(.86 - .42 * translucency, .95, max(milk * .85, ink));
+  float scatter = clamp(.15 + .75 * clamp(s.c.w, 0., 1.) + .2 * milk, 0., 1.);
+  float polish = clamp(s.e.y, 0., 1.);
+  // A broad soft highlight across the polished face.
+  float band = dot(local / 120., vec2(.50, .86)) + .35 * (density - .5);
+  float gloss = polish * .055 * pow(.5 + .5 * sin(band * 2.4 + seed), 6.) * (1. - .5 * ink);
+  return MineralBody(body, vec3(.80, 1., .88) * (.45 + .9 * polish), fill, scatter, 1., gloss);
+}
+// --- end of JadeGL and PatinaGL detail -------------------------------------
+
 vec3 mineralLinearSample(vec2 point, vec2 size) {
   return lgOpticalBackdropLinear(clamp(point / size, 0., 1.));
 }
@@ -224,7 +450,8 @@ vec3 shadeMineral(vec2 local, float edgeDistance, vec2 normal, float pixelWidth,
                   vec2 screen, vec2 backdropSize, int profile, float bevel,
                   float refractionBand, float bezel, vec2 chromaticOffset,
                   float refraction, float viewAngle, vec3 amberSettings, vec4 flecks,
-                  vec4 gemstone) {
+                  vec4 gemstone,
+                  float seed, MineralDetail detail) {
   MineralOptics optics = mineralOptics(profile);
   bool ruby = profile == RUBY;
   float edge = bevel > 0. ? 1. - smoothstep(0., bevel, -edgeDistance) : 0.;
@@ -247,6 +474,8 @@ vec3 shadeMineral(vec2 local, float edgeDistance, vec2 normal, float pixelWidth,
   float incidence = 1.44 * refractionBand * (.75 + .25 * refractionBand);
   float refractedAngle = asin(sin(incidence) / optics.ior);
   vec2 offset = normal * tan(incidence - refractedAngle) * (16. + 8. * depth) + flow * 5.;
+  bool detailed = profile == JADE || profile == PATINA;
+  if (detailed) refraction *= clamp(detail.d.y, 0., 2.);
   vec2 displaced = screen + max(0., refraction) * (offset + inclusions.bend);
   vec2 overhang = max(-displaced, displaced - backdropSize);
   vec2 lookup = mix(displaced, screen, smoothstep(0., 8., max(overhang.x, overhang.y)));
@@ -259,26 +488,42 @@ vec3 shadeMineral(vec2 local, float edgeDistance, vec2 normal, float pixelWidth,
       + mineralLinearSample(lookup - d, backdropSize));
     rear = mix(direct, diffuse, optics.scatter);
   }
+  float frost = detailed ? clamp(detail.d.z, 0., 12.) : 0.;
+  if (frost > 0.) {
+    // Frost: four more taps on a rotated cross, wide enough to blur detail.
+    vec2 fx = vec2(frost, frost * .38), fy = vec2(-frost * .38, frost);
+    vec3 blurred = .25 * (mineralLinearSample(lookup + fx, backdropSize) + mineralLinearSample(lookup - fx, backdropSize)
+      + mineralLinearSample(lookup + fy, backdropSize) + mineralLinearSample(lookup - fy, backdropSize));
+    rear = mix(rear, blurred, .8);
+  }
 
   vec3 body = optics.body;
   vec3 internal = vec3(0.);
   float fill = optics.fill;
+  float surfaceLight = 1.;
+  float gloss = 0.;
   switch (profile) {
     case JADE: {
-      float fibers = mineralGrain(vec2(p.x * 1.1 + .6 * broad, p.y * 7.5));
-      float clouds = smoothstep(.21,.83,.71 * broad + .29 * fibers);
-      body = mix(vec3(.62,.81,.68), vec3(.90,.97,.80), clouds);
-      fill += .08 * clouds;
+      MineralBody stone = jadeBody(local, pixelWidth, seed, normal * edge + vec2(viewAngle, 0.), detail);
+      body = stone.body;
+      fill = stone.fill;
+      optics.sheen = stone.sheen;
+      surfaceLight = stone.light;
+      gloss = stone.gloss;
+      if (stone.scatter > 0.) {
+        vec2 d = vec2(5.5, 3.6) * depth * (.4 + stone.scatter);
+        rear = mix(rear, .5 * (mineralLinearSample(lookup + d, backdropSize)
+          + mineralLinearSample(lookup - d, backdropSize)), stone.scatter * .7);
+      }
       break;
     }
     case PATINA: {
-      float deposits = mineralGrain(p * 5. + fine);
-      float oxide = smoothstep(.35,.64,.70 * broad + .30 * deposits);
-      vec3 copper = mix(vec3(.42,.19,.105), vec3(.69,.37,.21), fine);
-      vec3 verdigris = mix(vec3(.09,.35,.32), vec3(.24,.60,.49), deposits);
-      body = mix(copper, verdigris, oxide);
-      optics.sheen = mix(optics.sheen, vec3(.41,.80,.66), oxide * .62);
-      fill += .17 * oxide;
+      MineralBody metal = patinaBody(local, pixelWidth, seed, detail);
+      body = metal.body;
+      fill = metal.fill;
+      optics.sheen = metal.sheen;
+      surfaceLight = metal.light;
+      gloss = metal.gloss;
       break;
     }
     case SAPPHIRE:
@@ -351,7 +596,8 @@ vec3 shadeMineral(vec2 local, float edgeDistance, vec2 normal, float pixelWidth,
 
   vec3 lightWeights = vec3(.2126,.7152,.0722);
   float illumination = dot(rear, lightWeights);
-  vec3 color = body * body * (fill + .19 * illumination) +
+  if (detailed) fill *= clamp(detail.d.x, 0., 1.);
+  vec3 color = body * body * surfaceLight * (fill + .19 * illumination) + gloss +
     rear * exp(-optics.absorption * depth) * (1. - fill);
   color += internal * (.61 + .39 * illumination);
   if (profile == SAPPHIRE || ruby) {
@@ -369,8 +615,14 @@ vec3 shadeMineral(vec2 local, float edgeDistance, vec2 normal, float pixelWidth,
 
   bool pale = profile == JADE || profile == FLUORITE || profile == AGATE;
   float lum = dot(color, lightWeights);
-  float floorLight = pale ? .36 : .008;
-  color += max(0., floorLight - lum);
+  // Jade keeps its dark inclusions: a lower floor than the other pale stones,
+  // lifted by scaling so they stay deep green and do not turn grey.
+  float floorLight = profile == JADE ? .17 : pale ? .36 : .008;
+  if (profile == JADE) {
+    color = max(color, vec3(.004, .016, .006)) * max(1., floorLight / max(lum, .0001));
+  } else {
+    color += max(0., floorLight - lum);
+  }
   lum = max(lum, floorLight);
   if (profile == AMBER) {
     // Compress the resin's luminance gradually, preserving variation in the
@@ -379,7 +631,9 @@ vec3 shadeMineral(vec2 local, float edgeDistance, vec2 normal, float pixelWidth,
     float compressed = min(lum, .105) + (.096 + .34 * rim) * (1. - exp(-7.5 * excess));
     color *= min(1., compressed / lum);
   } else {
-    float ceiling = pale ? 1. : .155 + .31 * rim;
+    // Patina may be brighter than the other dark minerals so turquoise reads
+    // as turquoise, while staying dark enough for light text.
+    float ceiling = pale ? 1. : profile == PATINA ? .27 + .31 * rim : .155 + .31 * rim;
     color *= min(1., ceiling / lum);
   }
   return clamp(color, 0., 1.);

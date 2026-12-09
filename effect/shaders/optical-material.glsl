@@ -35,7 +35,8 @@ vec3 lgShadeOpticalMaterial(vec2 localDevice, vec2 sizeDevice, float d, vec2 nor
     // original Acrylic, Liquid and the two Opal entries.
     return lgOpticalEncode(shadeMineral(local, d, normal, pixelWidth, screen, screenSize, opticalModel - 4,
         bevel, refractionBand, bezel, chromaticOffset, opticalParameters.x * opticalRefraction,
-        opticalParameters.y, opticalDetail.xyz, opticalFlecks, opticalGemstone));
+        opticalParameters.y, opticalDetail.xyz, opticalFlecks, opticalGemstone, mod(opticalHost[0].w, 64.0),
+        MineralDetail(opticalDetail, opticalSurface, opticalFlecks, opticalGemstone, opticalExtra)));
 }
 
 vec3 lgOpticalInkContrast(vec3 encoded, bool protectInk)

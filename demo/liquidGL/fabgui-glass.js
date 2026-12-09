@@ -1,5 +1,6 @@
 // Optical profile and dispersion adapted from liquidGL by NaughtyDuk (MIT).
 import { mineralByKey, materialRenderer, amberInclusionDefaults } from "../mineralGL/profiles.js";
+import { mineralDetail } from "../mineralGL/mineral-detail-settings.js";
 
 const VERTEX = `#version 300 es
 precision highp float;
@@ -266,6 +267,9 @@ uniform int uProfile;
 uniform vec3 uAmberSettings;
 uniform vec4 uGemstone;
 uniform float uTransparency;
+uniform mat4 uDetail;
+uniform vec4 uDetailExtra;
+flat in float seed;
 out vec4 color;
 
 vec3 sampleMineralBackdrop(vec2 uv) {
@@ -276,7 +280,8 @@ ${source}
 
 void main() {
   color = shadeMineral(point + halfBox, halfBox, radius, screen, uSize, uProfile, 1., 0.,
-    uAmberSettings, uGemstone, uTransparency);
+    uAmberSettings, uGemstone, uTransparency, mod(seed, 64.),
+    MineralDetail(uDetail[0], uDetail[1], uDetail[2], uDetail[3], uDetailExtra));
   if (color.a <= 0.) discard;
 }`;
 }
@@ -447,7 +452,7 @@ export class LiquidGlass {
   }
 
   prepareMineral(source) {
-    this.mineral = program(this.gl, mineralFragment(source), "Size Backdrop Profile AmberSettings Gemstone Transparency");
+    this.mineral = program(this.gl, mineralFragment(source), "Size Backdrop Profile AmberSettings Gemstone Transparency Detail DetailExtra");
   }
 
   prepareSlime(source) {
@@ -615,6 +620,11 @@ export class LiquidGlass {
     } else if (effect) {
       const u = this.use(effect);
       gl.uniform1i(u.Profile, mineralByKey.get(settings.mineralProfile)?.id ?? 0);
+      const detail = mineralDetail(settings);
+      if (detail) {
+        gl.uniformMatrix4fv(u.Detail, false, detail.slice(0, 16));
+        gl.uniform4fv(u.DetailExtra, detail.slice(16));
+      }
       if (settings.mineralProfile === "sapphire" || settings.mineralProfile === "ruby") {
         setGemstone(gl, u.Gemstone, settings.gemstones[settings.mineralProfile]);
         gl.uniform1f(u.Transparency, settings.rubyTransparency);

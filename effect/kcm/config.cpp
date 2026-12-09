@@ -406,6 +406,18 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
          i18n("Screen curvature"), i18n("Transparency"), i18n("Refraction"), i18n("Run the games"),
          i18n("Updates per second")});
     addPresets(retro, QStringLiteral("retro"), GlassMaterials::retroParameters, GlassMaterials::retroPresets);
+    auto *jade = addParameters(QStringLiteral("jade"), GlassMaterials::jadeParameters,
+        {i18n("Primary green hue"), i18n("Milky white color"), i18n("Dark inclusion color"), i18n("White mineral coverage"),
+         i18n("Inclusion density"), i18n("Inclusion size"), i18n("Inclusion complexity"), i18n("Mineral boundary sharpness"),
+         i18n("Vein intensity"), i18n("Internal depth"), i18n("Translucency"), i18n("Light scattering"),
+         i18n("Material opacity"), i18n("Refraction"), i18n("Frost (px)"), i18n("Green saturation"),
+         i18n("Surface polish")});
+    auto *patina = addParameters(QStringLiteral("patina"), GlassMaterials::patinaParameters,
+        {i18n("Patina coverage"), i18n("Copper color (red to golden)"), i18n("Patina color (green to turquoise)"),
+         i18n("Pale mineral deposits"), i18n("Fine grain intensity"), i18n("Grain scale (px)"),
+         i18n("Large-scale pattern size (px)"), i18n("Boundary sharpness"), i18n("Boundary complexity"),
+         i18n("Surface relief"), i18n("Copper reflectivity"), i18n("Patina roughness"), i18n("Material opacity"),
+         i18n("Background refraction"), i18n("Frost (px)")});
     // Switches and named choices keep their number field as the stored value
     // (presets and saved profiles write to it) and show a proper control.
     const auto replaceField = [this](const QString &family, const QString &key, QWidget *control) {
@@ -493,6 +505,8 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
         slime->setVisible(model == GlassMaterials::Slime);
         riptide->setVisible(model == GlassMaterials::Riptide);
         retro->setVisible(model == GlassMaterials::Retro);
+        jade->setVisible(model == GlassMaterials::Jade);
+        patina->setVisible(model == GlassMaterials::Patina);
         amber->setVisible(model == GlassMaterials::Amber);
         ruby->setVisible(model == GlassMaterials::Ruby);
         showFleckSettings(model);
@@ -582,6 +596,8 @@ void LiquidGlassEffectConfig::showProfile(const QJsonObject &profile)
     restore(QStringLiteral("slime"), GlassMaterials::slimeParameters);
     restore(QStringLiteral("riptide"), GlassMaterials::riptideParameters);
     restore(QStringLiteral("retro"), GlassMaterials::retroParameters);
+    restore(QStringLiteral("jade"), GlassMaterials::jadeParameters);
+    restore(QStringLiteral("patina"), GlassMaterials::patinaParameters);
     m_mineralTints = profile.value(QStringLiteral("shaderProfiles")).toObject().value(QStringLiteral("mineralTints")).toObject();
     m_flecks = profile.value(QStringLiteral("shaderProfiles")).toObject().value(QStringLiteral("flecks")).toObject();
     m_shaderSelector->setCurrentIndex(std::max(0, m_shaderSelector->findData(profile.value(GlassMaterials::shaderKey).toString())));

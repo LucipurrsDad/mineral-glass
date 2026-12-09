@@ -7,6 +7,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cp "$fabgui/liquidGL/fabgui-glass.js" "$here/liquidGL/"
 cp "$fabgui/opalGL/opal.glsl" "$here/opalGL/"
 for file in profiles.js slime-eyes.js riptide-settings.js retro-settings.js retro-games.js \
+    mineral-detail-settings.js \
     mineral.glsl slime.glsl riptide.glsl retro.glsl; do
     cp "$fabgui/mineralGL/$file" "$here/mineralGL/"
 done

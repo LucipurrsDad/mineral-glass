@@ -119,6 +119,31 @@ inline constexpr std::array riptideParameters{
     Parameter{"rate", 30, 5, 60, 5},
 };
 
+// JadeGL and PatinaGL detail. Order follows the MineralDetail block in
+// mineral-material.glsl: five groups of four, the last ones unused.
+inline constexpr std::array jadeParameters{
+    Parameter{"hue", .5, 0, 1, .01}, Parameter{"milk", .5, 0, 1, .01},
+    Parameter{"inclusionTone", .5, 0, 1, .01}, Parameter{"whiteCoverage", .42, 0, 1, .01},
+    Parameter{"inclusionDensity", .5, 0, 1, .01}, Parameter{"inclusionSize", .5, 0, 1, .01},
+    Parameter{"inclusionComplexity", .6, 0, 1, .01}, Parameter{"sharpness", .62, 0, 1, .01},
+    Parameter{"veins", .5, 0, 1, .01}, Parameter{"depth", .6, 0, 1, .01},
+    Parameter{"translucency", .55, 0, 1, .01}, Parameter{"scattering", .5, 0, 1, .01},
+    Parameter{"opacity", .88, 0, 1, .01}, Parameter{"refraction", 1, 0, 2, .01},
+    Parameter{"frost", 0, 0, 12, .1}, Parameter{"saturation", 1, 0, 2, .01},
+    Parameter{"polish", .6, 0, 1, .01},
+};
+inline constexpr std::array patinaParameters{
+    Parameter{"coverage", .58, 0, 1, .01}, Parameter{"copper", .5, 0, 1, .01},
+    Parameter{"hue", .5, 0, 1, .01}, Parameter{"pale", .45, 0, 1, .01},
+    Parameter{"grain", .55, 0, 1, .01}, Parameter{"grainScale", 2.6, 1, 8, .1},
+    Parameter{"pattern", 120, 40, 260, 1}, Parameter{"sharpness", .72, 0, 1, .01},
+    Parameter{"complexity", .7, 0, 1, .01}, Parameter{"relief", .55, 0, 1, .01},
+    Parameter{"reflectivity", .6, 0, 1, .01}, Parameter{"roughness", .7, 0, 1, .01},
+    Parameter{"opacity", .9, 0, 1, .01}, Parameter{"refraction", 1, 0, 2, .01},
+    Parameter{"frost", 0, 0, 12, .1},
+};
+inline bool hasDetail(int model) { return model == Jade || model == Patina; }
+
 inline constexpr std::array retroParameters{
     Parameter{"genre", 8, 0, 8, 1},          // 0..7 one game, 8 rotates through all
     Parameter{"depth", 2, 1, 2, 1},          // bits per pixel
@@ -324,6 +349,22 @@ inline ShaderSettings shaderSettings(const QJsonObject &profile)
         const auto &a = amberParameters;
         const auto amber = profiles.value(QStringLiteral("amber")).toObject();
         result.detail = {a[0].read(amber), a[1].read(amber), a[2].read(amber), 0};
+        if (result.model == Jade) {
+            const auto values = profiles.value(QStringLiteral("jade")).toObject();
+            const auto v = [&](size_t i) { return jadeParameters[i].read(values); };
+            result.detail = {v(0), v(1), v(2), v(3)};
+            result.surface = {v(4), v(5), v(6), v(7)};
+            result.flecks = {v(8), v(9), v(10), v(11)};
+            result.gemstone = {v(12), v(13), v(14), 0};
+            result.extra = {v(15), v(16), 0, 0};
+        } else if (result.model == Patina) {
+            const auto values = profiles.value(QStringLiteral("patina")).toObject();
+            const auto v = [&](size_t i) { return patinaParameters[i].read(values); };
+            result.detail = {v(0), v(1), v(2), v(3)};
+            result.surface = {v(4), v(5), v(6), v(7)};
+            result.flecks = {v(8), v(9), v(10), v(11)};
+            result.gemstone = {v(12), v(13), v(14), 0};
+        }
     }
     return result;
 }

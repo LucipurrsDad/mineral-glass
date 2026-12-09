@@ -2514,7 +2514,7 @@ void BlurEffect::blur(
             shader->setUniform(m_roundedOnscreenPass.opticalSurfaceLocation, material.shader.surface);
             shader->setUniform(m_roundedOnscreenPass.opticalFlecksLocation, material.shader.flecks);
             shader->setUniform(m_roundedOnscreenPass.opticalGemstoneLocation, material.shader.gemstone);
-            if (animatedMaterial) {
+            if (animatedMaterial || GlassMaterials::hasDetail(opticalModel)) {
                 // Eyes and wildlife live on one surface, the dock or panel,
                 // so the desktop has a single pair of eyes and one shoal.
                 const bool host = w->isDock();
