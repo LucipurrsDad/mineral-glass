@@ -10,8 +10,8 @@ import org.kde.plasma.plasma5support as Plasma5Support
 
 PlasmoidItem {
     id: root
-    readonly property string actionLabel: qsTr("Open mineralGL Settings")
-    readonly property string command: "kcmshell6 --caption mineralGL " +
+    readonly property string actionLabel: qsTr("Open Mineral Glass Settings")
+    readonly property string command: "kcmshell6 --caption 'Mineral Glass' " +
         (Qt.platform.pluginName === "xcb" ? "kwin-x11" : "kwin") +
         "/effects/configs/kwin_liquidglass_config"
 

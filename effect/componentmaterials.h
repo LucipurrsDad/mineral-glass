@@ -172,8 +172,12 @@ inline QJsonObject readUnified(const KConfigGroup &group, const QJsonObject &pre
                 if (group.hasKey(it.key()) || !general.contains(it.key())) legacy[it.key()] = it.value();
             }
         }
+        // Black OpalGL is the material of a fresh install. Settings from
+        // before the materials existed keep the classic glass they had.
+        bool fresh = global.isEmpty() && general.isEmpty();
+        for (const auto &key : factory.keys()) fresh = fresh && !group.hasKey(key);
         const auto shader = global.value(QStringLiteral("OpticalShader")).toString(
-            general.value(QStringLiteral("OpticalShader")).toString(QStringLiteral("acrylic")));
+            general.value(QStringLiteral("OpticalShader")).toString(fresh ? QStringLiteral("black-opal") : QStringLiteral("acrylic")));
         auto profiles = global.value(QStringLiteral("shaderProfiles")).toObject();
         if (profiles.isEmpty()) {
             const auto parameters = general.value(QStringLiteral("OpticalShaderParameters")).toObject();

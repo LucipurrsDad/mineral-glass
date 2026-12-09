@@ -2,6 +2,15 @@
 
 ## Current build stage
 
+Shown to users as **Mineral Glass** (effect name, settings shortcut, installer
+messages, README). Identifiers, paths and the repository URL still say
+mineralGL/liquidglass so saved settings and installs keep working. Black OpalGL
+is the fresh-install material; each material keeps its own tuning
+(`materials` in the stored profile); Reset to Default restores the selected
+material only. Checked with a settings-module test against a private config.
+Not yet seen in a logged-in session. Next: per-material factory defaults pass.
+
+
 JadeGL and PatinaGL use the rebuilt material block shared with FabGUI, with
 their 32 parameters in the settings module (number fields) and a per-window
 seed. Built; the KWin fragment validates; rendered through the widget module

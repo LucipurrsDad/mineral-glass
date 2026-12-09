@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Every mineralGL material on one moving backdrop. The renderer, the shader
+// Every Mineral Glass material on one moving backdrop. The renderer, the shader
 // cores and the RetroGL games are the files FabGUI ships (see
 // sync-from-fabgui.sh); this page only lays out tiles and supplies settings.
 import { LiquidGlass } from "./liquidGL/fabgui-glass.js";

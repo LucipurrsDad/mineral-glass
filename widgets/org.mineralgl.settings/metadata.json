@@ -1,8 +1,8 @@
 {
     "KPlugin": {
         "Id": "org.mineralgl.settings",
-        "Name": "mineralGL Settings",
-        "Description": "Open the mineralGL desktop effect settings",
+        "Name": "Mineral Glass Settings",
+        "Description": "Open the Mineral Glass desktop effect settings",
         "Icon": "preferences-desktop-effects",
         "Category": "Utilities",
         "EnabledByDefault": true,

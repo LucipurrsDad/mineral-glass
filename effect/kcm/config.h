@@ -36,6 +36,12 @@ private:
     void showProfile(const QJsonObject &profile);
     QJsonObject profile() const;
     QJsonObject shaderProfiles() const;
+    // Each material keeps its own tuning: leaving one stores its values,
+    // geometry and parameters, returning to it brings them back.
+    QJsonObject materialSnapshot(int model) const;
+    void switchMaterial(int model);
+    QJsonObject m_perMaterial;
+    QString m_shownShader;
     QJsonObject bevelMultipliers() const;
     QJsonObject presetAt(int index) const;
     QJsonObject m_values;

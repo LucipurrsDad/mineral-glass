@@ -1,11 +1,11 @@
-# mineralGL
+# Mineral Glass
 
 A glass and mineral desktop theme for KDE Plasma 6. One KWin effect draws the
 material behind translucent windows, panels, menus and popups; a matching Qt
 Quick module draws the same material on desktop widgets. Pick a material once
 and every surface follows it.
 
-[![Fifteen mineralGL materials refracting the same moving backdrop](docs/demo.jpg)](https://lucipurrsdad.github.io/mineralGL/demo/)
+[![Fifteen Mineral Glass materials refracting the same moving backdrop](docs/demo.jpg)](https://lucipurrsdad.github.io/mineralGL/demo/)
 
 **[Open the live demo ↗](https://lucipurrsdad.github.io/mineralGL/demo/)** · every material rendered in your browser by the
 same shader code the desktop uses. Click one for a close-up. It needs WebGL 2.
@@ -38,7 +38,7 @@ when animation is switched off.
 
 ## What is in the box
 
-- **KWin effect** (`liquidglass`, listed as *mineralGL* in Desktop Effects):
+- **KWin effect** (`liquidglass`, listed as *Mineral Glass* in Desktop Effects):
   backdrop capture, Dual Kawase blur, rounded and squircle masks, and the
   material shaders.
 - **Settings module**: material, blur, refraction, highlight, colour and tint,
@@ -71,7 +71,7 @@ curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineralGL/main/install
 The same line installs and updates. It keeps a checkout under
 `~/.local/share/mineralGL/src`, builds it as your user, and installs to `/usr`,
 which asks for your password once. Log out and back in so KWin and Plasma load
-the new modules, then open **System Settings → Desktop Effects → mineralGL**.
+the new modules, then open **System Settings → Desktop Effects → Mineral Glass**.
 
 ### Automatic updates
 
@@ -122,6 +122,17 @@ KWin can only style surfaces that are translucent. An application with an
 opaque background keeps its own look. The install does not select a global
 Qt or GTK theme.
 
+## Settings
+
+- **Black OpalGL** is the material of a fresh install. Settings saved before
+  the materials existed keep the classic glass they had.
+- **Each material keeps its own tuning.** Switching material stores the glass
+  values, geometry and parameters of the one you leave and brings back those of
+  the one you pick. A material you have not tuned yet starts from what is on
+  screen.
+- **Reset to Default** restores the selected material only. The other
+  materials, window rules, corner radii and calibration multipliers stay.
+
 ## Known limits
 
 - The glass cannot recolour text drawn by panels and applications; that text
@@ -134,7 +145,7 @@ Qt or GTK theme.
 
 ## Credits
 
-mineralGL stands on other people's work. Thank you to:
+Mineral Glass stands on other people's work. Thank you to:
 
 - **Lester Cordero Murillo** for
   [macos-tahoe-liquid-kde](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde),
@@ -180,7 +191,7 @@ Issues and pull requests are welcome.
 The project as a whole is GPL-3.0: the effect, settings module and widgets are
 built on GPL code from KDE and the projects credited above, and stay under it.
 
-The parts written for mineralGL alone are AGPL-3.0-or-later, as marked in
+The parts written for Mineral Glass alone are AGPL-3.0-or-later, as marked in
 their headers: the SlimeGL, RiptideGL and RetroGL shader cores and their host
 (`effect/shaders/slime.glsl`, `riptide.glsl`, `retro.glsl`,
 `animated-material.glsl`), `effect/materialclock.h`, the RetroGL games and

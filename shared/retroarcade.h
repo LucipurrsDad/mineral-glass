@@ -80,7 +80,7 @@ private:
     {
         m_failed = true;
         m_error = QStringLiteral("%1 (line %2)").arg(value.toString()).arg(value.property(QStringLiteral("lineNumber")).toInt());
-        qWarning("mineralGL RetroGL: %s", qPrintable(m_error));
+        qWarning("Mineral Glass RetroGL: %s", qPrintable(m_error));
     }
 
     std::unique_ptr<QJSEngine> m_engine;

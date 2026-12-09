@@ -88,13 +88,13 @@ if(GLASS_X11)
         endif()
     else()
         set(GLASS_X11 OFF)
-        message(STATUS "mineralGL: KWin X11 development files unavailable; skipping X11 backend")
+        message(STATUS "Mineral Glass: KWin X11 development files unavailable; skipping X11 backend")
     endif()
 endif()
 
 if(NOT GLASS_WAYLAND AND NOT GLASS_X11)
     message(FATAL_ERROR
-        "mineralGL requires KWin development files for Wayland or X11. "
+        "Mineral Glass requires KWin development files for Wayland or X11. "
         "Install the missing KWin dependencies and re-run."
     )
 endif()
@@ -103,7 +103,7 @@ if(${KWin_VERSION} VERSION_LESS 6.6)
     # 6.6 is the real floor: the effect only handles the prePaintWindow
     # signature from 6.5.80 onward (RenderView* first arg), and the
     # effect and the applets use Plasma 6.6+ APIs.
-    message(FATAL_ERROR "mineralGL requires KDE Plasma 6.6+ (found ${KWin_VERSION}).")
+    message(FATAL_ERROR "Mineral Glass requires KDE Plasma 6.6+ (found ${KWin_VERSION}).")
 endif()
 
 # KWin's Wayland effect ABI changed at 6.7 (the proprietary blur protocol
@@ -133,7 +133,7 @@ if(GLASS_X11)
         set(GLASS_KWIN_68_X11 ON)
     endif()
 endif()
-message(STATUS "mineralGL: KWin ${KWin_VERSION} (6.7 Wayland ABI=${GLASS_KWIN_67_WAYLAND}; X11 ABI=legacy; 6.8 drawWindow: Wayland=${GLASS_KWIN_68_WAYLAND} X11=${GLASS_KWIN_68_X11})")
+message(STATUS "Mineral Glass: KWin ${KWin_VERSION} (6.7 Wayland ABI=${GLASS_KWIN_67_WAYLAND}; X11 ABI=legacy; 6.8 drawWindow: Wayland=${GLASS_KWIN_68_WAYLAND} X11=${GLASS_KWIN_68_X11})")
 
 find_package(KDecoration3 REQUIRED)
 

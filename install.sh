@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# mineralGL installer and updater. Install or update with one line:
+# Mineral Glass installer and updater. Install or update with one line:
 #
 #   curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineralGL/main/install.sh | bash
 #
@@ -37,7 +37,7 @@ say() { printf '==> %s\n' "$*"; }
 notify() {
     # Desktop notification for the unattended run; harmless when unavailable.
     if [[ "$mode" == "--auto" ]] && command -v notify-send >/dev/null 2>&1; then
-        notify-send --app-name=mineralGL --icon=preferences-desktop-theme "mineralGL" "$1" || true
+        notify-send --app-name="Mineral Glass" --icon=preferences-desktop-theme "Mineral Glass" "$1" || true
     fi
     say "$1"
 }
@@ -63,15 +63,15 @@ mkdir -p "$data" "$state"
 # One run at a time: the timer and a manual update must not build together.
 exec 9>"$state/lock"
 if ! flock -n 9; then
-    say "Another mineralGL install or update is running."
+    say "Another Mineral Glass install or update is running."
     exit 0
 fi
 
 if [[ -d "$src/.git" ]]; then
     git -C "$src" remote set-url origin "$repo"
-    git -C "$src" fetch --quiet --depth 1 origin "$branch" || fail "Could not reach $repo; mineralGL was not updated."
+    git -C "$src" fetch --quiet --depth 1 origin "$branch" || fail "Could not reach $repo; Mineral Glass was not updated."
 else
-    say "Downloading mineralGL"
+    say "Downloading Mineral Glass"
     rm -rf "$src"
     git clone --quiet --depth 1 --branch "$branch" "$repo" "$src" || fail "Could not download $repo."
     git -C "$src" fetch --quiet --depth 1 origin "$branch"
@@ -80,7 +80,7 @@ latest="$(git -C "$src" rev-parse FETCH_HEAD)"
 installed="$(cat "$state/installed-commit" 2>/dev/null || true)"
 
 if [[ "$mode" == "--check" ]]; then
-    if [[ "$latest" == "$installed" ]]; then say "mineralGL is up to date (${latest:0:9})."; else say "Update available: ${installed:0:9} -> ${latest:0:9}"; fi
+    if [[ "$latest" == "$installed" ]]; then say "Mineral Glass is up to date (${latest:0:9})."; else say "Update available: ${installed:0:9} -> ${latest:0:9}"; fi
     exit 0
 fi
 if [[ "$mode" == "--auto" && "$latest" == "$installed" ]]; then
@@ -91,12 +91,12 @@ fi
 git -C "$src" checkout --quiet --force --detach "$latest"
 git -C "$src" clean --quiet -fdx -e build
 
-say "Building mineralGL ${latest:0:9}"
+say "Building Mineral Glass ${latest:0:9}"
 log="$state/build.log"
 if ! { cmake -S "$src" -B "$src/build" -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_BUILD_TYPE=Release \
         && cmake --build "$src/build" --parallel; } >"$log" 2>&1; then
     tail -n 25 "$log" >&2
-    fail "mineralGL ${latest:0:9} did not build; the installed version is unchanged. Log: $log"
+    fail "Mineral Glass ${latest:0:9} did not build; the installed version is unchanged. Log: $log"
 fi
 
 if [[ "$dry" == "1" ]]; then
@@ -115,9 +115,9 @@ elif [[ "$mode" != "--auto" && -t 0 ]] || [[ "$mode" != "--auto" && -e /dev/tty 
 elif command -v pkexec >/dev/null 2>&1 && [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
     # Unattended run in a desktop session: one authentication prompt.
     pkexec "$(command -v cmake)" --install "$src/build" >>"$log" 2>&1 \
-        || fail "mineralGL ${latest:0:9} is built but was not installed (authentication was cancelled). It will ask again tomorrow."
+        || fail "Mineral Glass ${latest:0:9} is built but was not installed (authentication was cancelled). It will ask again tomorrow."
 else
-    fail "mineralGL ${latest:0:9} is built but needs: sudo cmake --install $src/build"
+    fail "Mineral Glass ${latest:0:9} is built but needs: sudo cmake --install $src/build"
 fi
 printf '%s\n' "$latest" >"$state/installed-commit"
 
@@ -130,7 +130,7 @@ if [[ "${MINERALGL_AUTO_UPDATE:-1}" != "0" ]] && command -v systemctl >/dev/null
     mkdir -p "$units"
     cat >"$units/mineralgl-update.service" <<EOF
 [Unit]
-Description=Check for a mineralGL update
+Description=Check for a Mineral Glass update
 
 [Service]
 Type=oneshot
@@ -140,7 +140,7 @@ ExecStart=$data/update.sh --auto
 EOF
     cat >"$units/mineralgl-update.timer" <<'EOF'
 [Unit]
-Description=Daily mineralGL update check
+Description=Daily Mineral Glass update check
 
 [Timer]
 OnCalendar=daily
@@ -155,4 +155,4 @@ EOF
     fi
 fi
 
-notify "mineralGL ${latest:0:9} is installed. Log out and back in to load it."
+notify "Mineral Glass ${latest:0:9} is installed. Log out and back in to load it."

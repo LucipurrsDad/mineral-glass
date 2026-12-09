@@ -499,6 +499,7 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
     m_fleckFields[2]->setToolTip(i18n("Angle-dependent color and reflected light on the flecks. 0% turns it off."));
     form->addRow(m_fleckGroup);
     const auto showFields = [=, this](int model) {
+        if (!m_loading) switchMaterial(model);
         liquid->setVisible(model == GlassMaterials::Liquid);
         opal->setVisible(model == GlassMaterials::MilkyOpal || model == GlassMaterials::BlackOpal);
         mineral->setVisible(GlassMaterials::isMineral(model));
@@ -537,6 +538,61 @@ void LiquidGlassEffectConfig::showFleckSettings(int model)
     }
 }
 
+static QStringList familiesFor(int model)
+{
+    using namespace GlassMaterials;
+    QStringList families;
+    if (model == Liquid) families << QStringLiteral("liquid");
+    if (model == MilkyOpal || model == BlackOpal) families << QStringLiteral("opal");
+    if (isMineral(model)) families << QStringLiteral("mineral");
+    for (const auto &[own, key] : {std::pair{Jade, "jade"}, {Patina, "patina"}, {Amber, "amber"}, {Ruby, "ruby"},
+                                   {Slime, "slime"}, {Riptide, "riptide"}, {Retro, "retro"}})
+        if (model == own) families << QString::fromLatin1(key);
+    return families;
+}
+
+QJsonObject LiquidGlassEffectConfig::materialSnapshot(int model) const
+{
+    QJsonObject geometry, fields;
+    for (auto it = m_geometry.cbegin(); it != m_geometry.cend(); ++it)
+        geometry[it.key()] = it.value()->value() / 100;
+    for (const auto &family : familiesFor(model)) {
+        QJsonObject values;
+        const auto numbers = m_shaderFields.value(family);
+        for (auto field = numbers.cbegin(); field != numbers.cend(); ++field)
+            values[field.key()] = field.value()->value();
+        fields[family] = values;
+    }
+    return {{QStringLiteral("values"), GlassMaterials::merge(m_values, valuesFrom(m_controls))},
+            {QStringLiteral("geometry"), geometry}, {QStringLiteral("fields"), fields}};
+}
+
+void LiquidGlassEffectConfig::switchMaterial(int model)
+{
+    const auto next = GlassMaterials::shaderKeys.at(model);
+    if (next == m_shownShader) return;
+    if (!m_shownShader.isEmpty())
+        m_perMaterial[m_shownShader] = materialSnapshot(GlassMaterials::shaderKeys.indexOf(m_shownShader));
+    m_shownShader = next;
+    // A material that has not been tuned yet starts from what is on screen.
+    const auto saved = m_perMaterial.value(next).toObject();
+    if (saved.isEmpty()) return;
+    m_loading = true;
+    m_values = GlassMaterials::materialValues(GlassMaterials::merge(m_values, saved.value(QStringLiteral("values")).toObject()));
+    showValues(m_controls, m_values);
+    const auto geometry = saved.value(QStringLiteral("geometry")).toObject();
+    for (auto it = m_geometry.cbegin(); it != m_geometry.cend(); ++it)
+        if (geometry.contains(it.key())) it.value()->setValue(100 * geometry.value(it.key()).toDouble());
+    const auto fields = saved.value(QStringLiteral("fields")).toObject();
+    for (auto family = fields.constBegin(); family != fields.constEnd(); ++family) {
+        const auto numbers = m_shaderFields.value(family.key());
+        const auto values = family.value().toObject();
+        for (auto value = values.constBegin(); value != values.constEnd(); ++value)
+            if (auto *number = numbers.value(value.key())) number->setValue(value.value().toDouble());
+    }
+    m_loading = false;
+}
+
 QJsonObject LiquidGlassEffectConfig::shaderProfiles() const
 {
     QJsonObject profiles;
@@ -556,7 +612,11 @@ QJsonObject LiquidGlassEffectConfig::profile() const
     QJsonObject geometry;
     for (auto it = m_geometry.cbegin(); it != m_geometry.cend(); ++it)
         geometry[it.key()] = it.value()->value() / 100;
+    auto materials = m_perMaterial;
+    const auto shown = m_shaderSelector->currentData().toString();
+    materials[shown] = materialSnapshot(m_shaderSelector->currentIndex());
     return {{QStringLiteral("version"), GlassMaterials::unifiedVersion},
+            {QStringLiteral("materials"), materials},
             {QStringLiteral("values"), GlassMaterials::merge(m_values, valuesFrom(m_controls))},
             {QStringLiteral("geometry"), geometry}, {QStringLiteral("multipliers"), bevelMultipliers()},
             {GlassMaterials::shaderKey, m_shaderSelector->currentData().toString()},
@@ -601,6 +661,7 @@ void LiquidGlassEffectConfig::showProfile(const QJsonObject &profile)
     m_mineralTints = profile.value(QStringLiteral("shaderProfiles")).toObject().value(QStringLiteral("mineralTints")).toObject();
     m_flecks = profile.value(QStringLiteral("shaderProfiles")).toObject().value(QStringLiteral("flecks")).toObject();
     m_shaderSelector->setCurrentIndex(std::max(0, m_shaderSelector->findData(profile.value(GlassMaterials::shaderKey).toString())));
+    m_shownShader = m_shaderSelector->currentData().toString();
     showFleckSettings(m_shaderSelector->currentIndex());
     m_mineralTint->setValue(100 * GlassMaterials::mineralTintLightness(m_mineralTints, m_shaderSelector->currentData().toString()));
     m_loading = false;
@@ -613,6 +674,7 @@ void LiquidGlassEffectConfig::load()
     const KConfigGroup group(BlurConfig::self()->config(), QStringLiteral("Effect-liquidglass"));
     const int index = ui.kcfg_MaterialPreset->currentIndex();
     const auto current = GlassMaterials::readUnified(group, presetAt(index));
+    m_perMaterial = current.value(QStringLiteral("materials")).toObject();
     showProfile(current);
     m_loading = true;
     m_matchScheme->setChecked(group.readEntry("MatchColorScheme", true));
@@ -620,11 +682,27 @@ void LiquidGlassEffectConfig::load()
     setNeedsSave(false);
 }
 
+// Reset to Default restores the selected material only. The other materials
+// keep their tuning, and the settings that are not part of a material (window
+// rules, corner radii, calibration multipliers) are left alone.
 void LiquidGlassEffectConfig::defaults()
 {
-    KCModule::defaults();
+    const int model = m_shaderSelector->currentIndex();
+    const auto key = m_shaderSelector->currentData().toString();
     const auto values = GlassMaterials::factoryValues(presetAt(ui.kcfg_MaterialPreset->currentIndex()));
-    showProfile({{QStringLiteral("values"), values}, {QStringLiteral("geometry"), GlassMaterials::geometryFrom({}, values)}});
+    auto next = profile();
+    next[QStringLiteral("values")] = values;
+    next[QStringLiteral("geometry")] = GlassMaterials::geometryFrom({}, values);
+    auto profiles = next.value(QStringLiteral("shaderProfiles")).toObject();
+    for (const auto &family : familiesFor(model)) profiles.remove(family);
+    for (const auto &perShader : {QStringLiteral("mineralTints"), QStringLiteral("flecks")}) {
+        auto entries = profiles.value(perShader).toObject();
+        entries.remove(key);
+        profiles[perShader] = entries;
+    }
+    next[QStringLiteral("shaderProfiles")] = profiles;
+    m_perMaterial.remove(key);
+    showProfile(next);
     setNeedsSave(true);
 }
 
