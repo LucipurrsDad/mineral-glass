@@ -5,9 +5,9 @@ material behind translucent windows, panels, menus and popups; a matching Qt
 Quick module draws the same material on desktop widgets. Pick a material once
 and every surface follows it.
 
-[![Fifteen Mineral Glass materials refracting the same moving backdrop](docs/demo.jpg)](https://lucipurrsdad.github.io/mineralGL/demo/)
+[![Fifteen Mineral Glass materials refracting the same moving backdrop](docs/demo.jpg)](https://lucipurrsdad.github.io/mineral-glass/demo/)
 
-**[Open the live demo ↗](https://lucipurrsdad.github.io/mineralGL/demo/)** · every material rendered in your browser by the
+**[Open the live demo ↗](https://lucipurrsdad.github.io/mineral-glass/demo/)** · every material rendered in your browser by the
 same shader code the desktop uses. Click one for a close-up. It needs WebGL 2.
 
 ## Materials
@@ -65,7 +65,7 @@ Developed on CachyOS with Plasma 6.8 and an AMD Radeon RX 9070 XT.
 ## Install and update
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineralGL/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineral-glass/main/install.sh | bash
 ```
 
 The same line installs and updates. It keeps a checkout under
@@ -90,7 +90,7 @@ systemctl --user list-timers mineralgl-update.timer     # see the next check
 To install without the timer, run the installer with `MINERALGL_AUTO_UPDATE=0`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineralGL/main/install.sh | MINERALGL_AUTO_UPDATE=0 bash
+curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineral-glass/main/install.sh | MINERALGL_AUTO_UPDATE=0 bash
 ```
 
 Automatic updates run whatever is on this repository's `main` branch on your
@@ -99,8 +99,8 @@ machine. Turn them off if you would rather read a change before installing it.
 ### Build it yourself
 
 ```sh
-git clone https://github.com/LucipurrsDad/mineralGL.git
-cd mineralGL
+git clone https://github.com/LucipurrsDad/mineral-glass.git
+cd mineral-glass
 cmake -S . -B build -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
 sudo cmake --install build

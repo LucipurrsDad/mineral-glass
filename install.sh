@@ -3,7 +3,7 @@
 #
 # Mineral Glass installer and updater. Install or update with one line:
 #
-#   curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineralGL/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineral-glass/main/install.sh | bash
 #
 # It keeps a checkout under ~/.local/share/mineralGL/src, builds it as you,
 # and installs to /usr, which asks for your password once. It also enables a
@@ -23,7 +23,7 @@
 #   --check    only report whether an update is available
 set -euo pipefail
 
-repo="${MINERALGL_REPO:-https://github.com/LucipurrsDad/mineralGL.git}"
+repo="${MINERALGL_REPO:-https://github.com/LucipurrsDad/mineral-glass.git}"
 branch="${MINERALGL_BRANCH:-main}"
 prefix="${MINERALGL_PREFIX:-/usr}"
 data="${XDG_DATA_HOME:-$HOME/.local/share}/mineralGL"
