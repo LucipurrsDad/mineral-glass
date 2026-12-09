@@ -269,6 +269,7 @@ uniform vec4 uGemstone;
 uniform float uTransparency;
 uniform mat4 uDetail;
 uniform vec4 uDetailExtra;
+uniform vec2 uView; // refraction, view angle
 flat in float seed;
 out vec4 color;
 
@@ -279,7 +280,7 @@ vec3 sampleMineralBackdrop(vec2 uv) {
 ${source}
 
 void main() {
-  color = shadeMineral(point + halfBox, halfBox, radius, screen, uSize, uProfile, 1., 0.,
+  color = shadeMineral(point + halfBox, halfBox, radius, screen, uSize, uProfile, uView.x, uView.y,
     uAmberSettings, uGemstone, uTransparency, mod(seed, 64.),
     MineralDetail(uDetail[0], uDetail[1], uDetail[2], uDetail[3], uDetailExtra));
   if (color.a <= 0.) discard;
@@ -452,7 +453,7 @@ export class LiquidGlass {
   }
 
   prepareMineral(source) {
-    this.mineral = program(this.gl, mineralFragment(source), "Size Backdrop Profile AmberSettings Gemstone Transparency Detail DetailExtra");
+    this.mineral = program(this.gl, mineralFragment(source), "Size Backdrop Profile AmberSettings Gemstone Transparency Detail DetailExtra View");
   }
 
   prepareSlime(source) {
@@ -583,9 +584,9 @@ export class LiquidGlass {
     } else if (effect && settings.material === "opal") {
       const u = this.use(effect);
       gl.uniform4f(u.TintAndNight, 1, 1, 1, night);
-      gl.uniform4f(u.Optics, settings.opalDensity, 1.45, settings.opalRefraction, settings.opalScattering);
-      gl.uniform4f(u.Mineral, settings.opalDepth, settings.opalSpectrum, settings.opalScale, .78);
-      gl.uniform4f(u.Surface, .80, .80, 18, .88);
+      gl.uniform4f(u.Optics, settings.opalDensity, settings.opalIor ?? 1.45, settings.opalRefraction, settings.opalScattering);
+      gl.uniform4f(u.Mineral, settings.opalDepth, settings.opalSpectrum, settings.opalScale, settings.opalComplexity ?? .78);
+      gl.uniform4f(u.Surface, settings.opalParallax ?? .8, settings.opalReflectivity ?? .8, 18, settings.opalHighlight ?? .88);
       const milky = settings.gemstones["milky-opal"];
       const black = settings.gemstones["black-opal"];
       setGemstone(gl, u.Gemstone, Object.fromEntries(Object.keys(milky).map((key) =>
@@ -620,7 +621,9 @@ export class LiquidGlass {
     } else if (effect) {
       const u = this.use(effect);
       gl.uniform1i(u.Profile, mineralByKey.get(settings.mineralProfile)?.id ?? 0);
+      // Jade and Patina scale refraction with their own control.
       const detail = mineralDetail(settings);
+      gl.uniform2f(u.View, detail ? 1 : settings.mineralRefraction ?? 1, settings.mineralViewAngle ?? 0);
       if (detail) {
         gl.uniformMatrix4fv(u.Detail, false, detail.slice(0, 16));
         gl.uniform4fv(u.DetailExtra, detail.slice(16));

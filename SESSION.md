@@ -2,6 +2,13 @@
 
 ## Current build stage
 
+JadeGL and PatinaGL use the rebuilt material block shared with FabGUI, with
+their 32 parameters in the settings module (number fields) and a per-window
+seed. Built; the KWin fragment validates; rendered through the widget module
+(`docs/jade-patina-widget-test.jpg`). Not installed, not pushed: needs
+`sudo cmake --install build` and a look on real surfaces.
+
+
 Branch `kde-theme` is the new repository layout: the KDE project at the root,
 a new demo under `demo/` showing all 15 materials, `install.sh` (curl
 installer, updater and daily user timer) and the approved README. Not pushed.
