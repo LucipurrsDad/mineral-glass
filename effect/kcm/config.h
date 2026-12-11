@@ -50,6 +50,11 @@ private:
     QMap<QString, QDoubleSpinBox *> m_bevelMultipliers;
     QComboBox *m_shaderSelector = nullptr;
     QCheckBox *m_matchScheme = nullptr;
+    // Automatic updates: the installer's daily systemd user timer, off until the user turns it on here.
+    QCheckBox *m_autoUpdate = nullptr;
+    bool m_autoUpdateEnabled = false;
+    void loadAutoUpdate();
+    bool applyAutoUpdate(QString *error);
     void matchColorScheme(int model);
     QDoubleSpinBox *m_mineralTint = nullptr;
     QJsonObject m_mineralTints;

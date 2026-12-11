@@ -75,26 +75,46 @@ the new modules, then open **System Settings → Desktop Effects → Mineral Gla
 
 ### Automatic updates
 
-The installer enables a daily update check, a systemd user timer. When
-`main` has a new commit it builds it in the background and then installs it.
-Because the install writes to `/usr`, you get one authentication prompt; if you
-cancel it, the installed version stays and it asks again the next day. A build
-that fails changes nothing. An update takes effect at your next login.
+Automatic updates are **off** until you turn them on. Open **System Settings →
+Desktop Effects → Mineral Glass** and tick **Automatic updates** (on the Glass
+tab, under Material), then Apply. The installer sets up the daily check, a
+systemd user timer, and leaves it switched off.
+
+When it is on and `main` has a new commit, the update is built in the
+background and then installed. Because the install writes to `/usr`, you get one
+authentication prompt; if you cancel it, the installed version stays and it asks
+again the next day. A build that fails changes nothing. An update takes effect
+at your next login. Updating never changes your choice.
+
+From a terminal:
 
 ```sh
-systemctl --user disable --now mineralgl-update.timer   # turn it off
+systemctl --user enable --now mineralgl-update.timer    # turn on
+systemctl --user disable --now mineralgl-update.timer   # turn off
 systemctl --user list-timers mineralgl-update.timer     # see the next check
 ~/.local/share/mineralGL/update.sh --check              # is there an update?
 ```
 
-To install without the timer, run the installer with `MINERALGL_AUTO_UPDATE=0`:
+To turn them on while installing, run the installer with `MINERALGL_AUTO_UPDATE=1`
+(`=0` turns them off on an existing install):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineral-glass/main/install.sh | MINERALGL_AUTO_UPDATE=0 bash
+curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineral-glass/main/install.sh | MINERALGL_AUTO_UPDATE=1 bash
 ```
 
 Automatic updates run whatever is on this repository's `main` branch on your
-machine. Turn them off if you would rather read a change before installing it.
+machine. Leave them off if you would rather read a change before installing it.
+
+The checkbox is greyed out if Mineral Glass was built and installed by hand
+(below): there is no update timer then.
+
+### System tray shortcut
+
+The first install adds **Mineral Glass Settings** to your system tray, a
+one-click shortcut to the settings module. It is added once: if you remove it
+from the tray, later updates leave it out. Install with `MINERALGL_TRAY=0` to
+skip it. To add it yourself: right-click the tray → **Configure System Tray** →
+Entries → Mineral Glass Settings.
 
 ### Build it yourself
 

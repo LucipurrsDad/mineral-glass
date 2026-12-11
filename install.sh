@@ -6,14 +6,17 @@
 #   curl -fsSL https://raw.githubusercontent.com/LucipurrsDad/mineral-glass/main/install.sh | bash
 #
 # It keeps a checkout under ~/.local/share/mineralGL/src, builds it as you,
-# and installs to /usr, which asks for your password once. It also enables a
-# daily update check (a systemd user timer). Run with MINERALGL_AUTO_UPDATE=0
-# to leave that off, or turn it off later:
-#
-#   systemctl --user disable --now mineralgl-update.timer
+# and installs to /usr, which asks for your password once. It sets up a daily
+# update check (a systemd user timer) but leaves it OFF: turn it on under
+# System Settings -> Desktop Effects -> Mineral Glass -> Automatic updates,
+# or install with MINERALGL_AUTO_UPDATE=1. Updating keeps the user's choice.
+# A first install also adds the Mineral Glass Settings shortcut to the system
+# tray (once; if you remove it, it stays removed).
 #
 # Options (environment):
-#   MINERALGL_AUTO_UPDATE=0   do not enable the daily update check
+#   MINERALGL_AUTO_UPDATE=1   turn the daily update check on
+#   MINERALGL_AUTO_UPDATE=0   turn it off (also on an existing install)
+#   MINERALGL_TRAY=0          do not add the settings shortcut to the tray
 #   MINERALGL_BRANCH=name     branch to follow (default: main)
 #   MINERALGL_PREFIX=/usr     install prefix
 #   MINERALGL_DRY_RUN=1       fetch and build only; install nothing, enable nothing
@@ -126,7 +129,10 @@ if [[ -f "$src/install.sh" ]]; then
     install -m 755 "$src/install.sh" "$data/update.sh"
 fi
 
-if [[ "${MINERALGL_AUTO_UPDATE:-1}" != "0" ]] && command -v systemctl >/dev/null 2>&1 && [[ -f "$data/update.sh" ]]; then
+# The update timer is always set up and starts OFF: the user decides, in the
+# settings module (Automatic updates) or with MINERALGL_AUTO_UPDATE. An update
+# run never changes the choice.
+if command -v systemctl >/dev/null 2>&1 && [[ -f "$data/update.sh" ]]; then
     mkdir -p "$units"
     cat >"$units/mineralgl-update.service" <<EOF
 [Unit]
@@ -150,8 +156,46 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 EOF
-    if systemctl --user daemon-reload 2>/dev/null && systemctl --user enable --now mineralgl-update.timer >/dev/null 2>&1; then
-        [[ "$mode" == "--auto" ]] || say "Daily update check enabled. Turn it off with: systemctl --user disable --now mineralgl-update.timer"
+    systemctl --user daemon-reload 2>/dev/null || true
+    case "${MINERALGL_AUTO_UPDATE:-}" in
+        1) systemctl --user enable --now mineralgl-update.timer >/dev/null 2>&1 \
+               && say "Automatic updates are on (daily check)." ;;
+        0) systemctl --user disable --now mineralgl-update.timer >/dev/null 2>&1 || true
+           say "Automatic updates are off." ;;
+        *) if [[ "$mode" != "--auto" ]] && ! systemctl --user is-enabled --quiet mineralgl-update.timer 2>/dev/null; then
+               say "Automatic updates are off. Turn them on under System Settings -> Desktop Effects -> Mineral Glass."
+           fi ;;
+    esac
+fi
+
+# First install only: put the settings shortcut in the system tray. Never in
+# an unattended update, never twice, and not if the user turned it off in the
+# tray before (it is then listed as known but not shown).
+if [[ "$mode" != "--auto" && "${MINERALGL_TRAY:-1}" != "0" && ! -e "$state/tray-offered" ]]; then
+    qdbus_cmd="$(command -v qdbus6 || command -v qdbus || true)"
+    if [[ -n "$qdbus_cmd" ]] && "$qdbus_cmd" org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
+        tray_result="$("$qdbus_cmd" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+var id = "org.mineralgl.settings", result = "no system tray found";
+function list(w, key) { var v = w.readConfig(key, []); return typeof v === "string" ? (v ? v.split(",") : []) : v; }
+panels().forEach(function (panel) {
+    panel.widgets().forEach(function (w) {
+        if (w.type !== "org.kde.plasma.systemtray" || result === "added") return;
+        w.currentConfigGroup = ["General"];
+        var extra = list(w, "extraItems"), known = list(w, "knownItems");
+        if (extra.indexOf(id) >= 0) { result = "already there"; return; }
+        if (known.indexOf(id) >= 0) { result = "removed by the user earlier, left alone"; return; }
+        extra.push(id);
+        w.writeConfig("extraItems", extra);
+        w.reloadConfig();
+        result = "added";
+    });
+});
+print(result);' 2>/dev/null || true)"
+        case "$tray_result" in
+            *added*) say "Added Mineral Glass Settings to the system tray." ;;
+            *) say "System tray: ${tray_result:-could not reach Plasma}." ;;
+        esac
+        : >"$state/tray-offered"
     fi
 fi
 

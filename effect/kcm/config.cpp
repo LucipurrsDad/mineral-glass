@@ -316,6 +316,10 @@ void LiquidGlassEffectConfig::setupShaderControls(QVBoxLayout *layout, QWidget *
     m_matchScheme->setToolTip(i18n("The glass cannot recolor text drawn by panels and applications. When you apply a light material such as Milky OpalGL, switch the desktop to a light color scheme so that text turns dark; switch to a dark scheme for a dark material. Materials without a fixed lightness leave the scheme alone."));
     ui.presetGroupForm->insertRow(1, QString(), m_matchScheme);
     connect(m_matchScheme, &QCheckBox::toggled, this, [this] { if (!m_loading) setNeedsSave(true); });
+    m_autoUpdate = new QCheckBox(i18n("Automatic updates"), group);
+    m_autoUpdate->setObjectName(QStringLiteral("automaticUpdates"));
+    ui.presetGroupForm->insertRow(2, QString(), m_autoUpdate);
+    connect(m_autoUpdate, &QCheckBox::toggled, this, [this] { if (!m_loading) setNeedsSave(true); });
     auto *note = new QLabel(i18n("Mineral, liquid and animated profiles are available on widgets and in KWin 6.8 Wayland. Other compositor backends use Classic glass. SlimeGL and RiptideGL repaint the surfaces they cover at their update rate."), group);
     note->setWordWrap(true);
     form->addRow(note);
@@ -678,8 +682,51 @@ void LiquidGlassEffectConfig::load()
     showProfile(current);
     m_loading = true;
     m_matchScheme->setChecked(group.readEntry("MatchColorScheme", true));
+    loadAutoUpdate();
     m_loading = false;
     setNeedsSave(false);
+}
+
+static const QString updateTimer = QStringLiteral("mineralgl-update.timer");
+
+static QString systemctlUser(const QStringList &arguments, int *exitCode)
+{
+    QProcess process;
+    process.start(QStringLiteral("systemctl"), QStringList{QStringLiteral("--user")} + arguments);
+    const bool finished = process.waitForFinished(15000);
+    *exitCode = finished && process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -1;
+    return QString::fromUtf8(process.readAllStandardOutput() + process.readAllStandardError()).trimmed();
+}
+
+// The installer always writes the timer and leaves it off; this checkbox is the switch. Without the timer (built
+// and installed by hand) there is nothing to switch, and the checkbox says so.
+void LiquidGlassEffectConfig::loadAutoUpdate()
+{
+    auto units = qEnvironmentVariable("XDG_CONFIG_HOME");
+    if (units.isEmpty()) units = QDir::homePath() + QStringLiteral("/.config");
+    const bool installed = QFile::exists(units + QStringLiteral("/systemd/user/") + updateTimer)
+        && !QStandardPaths::findExecutable(QStringLiteral("systemctl")).isEmpty();
+    int code = 0;
+    m_autoUpdateEnabled = installed && systemctlUser({QStringLiteral("is-enabled"), updateTimer}, &code) == QStringLiteral("enabled");
+    m_autoUpdate->setEnabled(installed);
+    m_autoUpdate->setChecked(m_autoUpdateEnabled);
+    m_autoUpdate->setToolTip(installed
+        ? i18n("Check once a day for a new version of Mineral Glass. A new version is built in the background and then installed after you enter your password; it takes effect at your next login. Updates come from the main branch of the Mineral Glass repository. Off by default.")
+        : i18n("Automatic updates are available when Mineral Glass is installed with its installer (install.sh). This copy was installed another way."));
+}
+
+bool LiquidGlassEffectConfig::applyAutoUpdate(QString *error)
+{
+    if (!m_autoUpdate->isEnabled() || m_autoUpdate->isChecked() == m_autoUpdateEnabled) return true;
+    const bool on = m_autoUpdate->isChecked();
+    int code = 0;
+    const auto output = systemctlUser({on ? QStringLiteral("enable") : QStringLiteral("disable"), QStringLiteral("--now"), updateTimer}, &code);
+    if (code != 0) {
+        *error = (on ? i18n("Could not turn on automatic updates: %1", output) : i18n("Could not turn off automatic updates: %1", output));
+        return false;
+    }
+    m_autoUpdateEnabled = on;
+    return true;
 }
 
 // Reset to Default restores the selected material only. The other materials
@@ -778,6 +825,8 @@ void LiquidGlassEffectConfig::save()
         if (!loaded.isError() && loaded.value()) interface.reconfigureEffect(effect);
     }
     if (m_matchScheme->isChecked()) matchColorScheme(m_shaderSelector->currentIndex());
+    QString updateError;
+    if (!applyAutoUpdate(&updateError)) fail(updateError);
 }
 
 // Text on panels and in applications belongs to the color scheme, not to the

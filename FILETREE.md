@@ -8,7 +8,7 @@ mineralGL/
 ├── licenses/                GPL-2.0 for imported KWin code, AGPL-3.0 for Mineral Glass's own files
 ├── SESSION.md               Development and validation notes
 ├── FILETREE.md              This file
-├── install.sh               Installer and updater (curl one-liner, daily timer)
+├── install.sh               Installer and updater (curl one-liner, daily timer off by default, tray shortcut)
 ├── CMakeLists.txt           Plasma build and install entry point
 ├── docs/                    Demo screenshot and test renders
 ├── demo/                    Live WebGL demo of every material (GitHub Pages)

@@ -2,6 +2,19 @@
 
 ## Current build stage
 
+**2026-12-11: Automatic updates in the settings module, off by default; tray shortcut on install (built, not installed).**
+`install.sh` always writes the `mineralgl-update` timer and service but leaves the timer off; `MINERALGL_AUTO_UPDATE=1`
+turns it on, `=0` turns it off; an update run never changes the choice. The settings module has an "Automatic
+updates" checkbox under Material (Glass tab): reads `systemctl --user is-enabled`, enables/disables the timer on
+Apply, greyed out when there is no timer (hand-built install). First interactive install adds `org.mineralgl.settings`
+to the system tray's `extraItems` through plasmashell scripting, once (`$XDG_STATE_HOME/mineralGL/tray-offered`), and
+not when the tray lists it as known but not shown (removed by the user); `MINERALGL_TRAY=0` skips it.
+Verified: KCM loaded headless in a harness: greyed out without a timer; with a dummy timer, tick + Apply -> enabled,
+untick + Apply -> disabled, reload shows the real state; kwinrc and kdeglobals byte-identical afterwards. Tray step on
+the live session: "already there" without changes; after removing the entry it re-added it live (applet created),
+config restored to the exact original afterwards. Installer on/off logic checked in six cases with systemctl stubbed.
+Not done: full curl install on a fresh account. Installing this build needs `sudo cmake --install build`.
+
 **2026-12-09: Backdrop refresh limit (built, not installed).** New setting
 `BackdropRefreshRate` (Settings > Glass > Surface > "Backdrop refresh", 0 =
 every frame, otherwise frames per second). Between refreshes a glass surface
