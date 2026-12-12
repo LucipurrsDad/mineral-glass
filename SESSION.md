@@ -8,7 +8,10 @@ dimension, so a tall or wide cell does not stretch the highlight past the
 icon. QML lint and an isolated Plasma applet smoke test passed. Qt Quick tests
 verified centered geometry in tall, wide, and square cells, and that a press
 outside the highlight still activates the full button. System installation
-was not changed.
+was not changed. At the owner's request, installed the updated QML applet as
+a user-local package and recreated only its live tray instance (228 → 229);
+the other 16 tray entries kept their order. Remove the user override after
+a later system install ships the same fix so it does not shadow future updates.
 
 **2026-12-11: Automatic updates in the settings module, off by default; tray shortcut on install (built, not installed).**
 `install.sh` always writes the `mineralgl-update` timer and service but leaves the timer off; `MINERALGL_AUTO_UPDATE=1`
