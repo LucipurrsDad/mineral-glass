@@ -2,6 +2,14 @@
 
 ## Current build stage
 
+**2026-12-12: Mineral Glass Settings tray highlight.** The applet centers its
+existing themed button background in a square sized to the shorter tray
+dimension, so a tall or wide cell does not stretch the highlight past the
+icon. QML lint and an isolated Plasma applet smoke test passed. Qt Quick tests
+verified centered geometry in tall, wide, and square cells, and that a press
+outside the highlight still activates the full button. System installation
+was not changed.
+
 **2026-12-11: Automatic updates in the settings module, off by default; tray shortcut on install (built, not installed).**
 `install.sh` always writes the `mineralgl-update` timer and service but leaves the timer off; `MINERALGL_AUTO_UPDATE=1`
 turns it on, `=0` turns it off; an update run never changes the choice. The settings module has an "Automatic

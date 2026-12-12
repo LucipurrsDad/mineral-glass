@@ -31,10 +31,21 @@ PlasmoidItem {
     ]
 
     component SettingsButton: PlasmaComponents.ToolButton {
+        id: button
+        readonly property real highlightSize: Math.min(width, height)
+
         icon.name: Plasmoid.icon
         text: root.actionLabel
         display: Controls.AbstractButton.IconOnly
         onClicked: root.openSettings()
+
+        // Keep the themed highlight square even when the tray cell is tall.
+        background {
+            width: button.highlightSize
+            height: button.highlightSize
+            x: (button.width - button.highlightSize) / 2
+            y: (button.height - button.highlightSize) / 2
+        }
     }
     preferredRepresentation: compactRepresentation
     compactRepresentation: SettingsButton {}
